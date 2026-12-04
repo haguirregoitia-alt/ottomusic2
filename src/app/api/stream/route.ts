@@ -1,11 +1,9 @@
 export async function GET() {
   return new Response(
-    JSON.stringify({
-      message: "stream pendiente"
-    }),
+    "R2 listo",
     {
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type": "text/plain",
       },
     }
   );
