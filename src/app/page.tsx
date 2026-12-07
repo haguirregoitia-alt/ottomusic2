@@ -15,11 +15,8 @@ export default function Home() {
 
   useEffect(() => {
     fetch("https://api.kilored.es")
-      .then((response) => response.json())
-      .then((data) => setTracks(data))
-      .catch((error) =>
-        console.error("Error cargando catálogo:", error)
-      );
+      .then((r) => r.json())
+      .then((data) => setTracks(data));
   }, []);
 
   return (
@@ -29,7 +26,7 @@ export default function Home() {
       </h1>
 
       <audio
-        className="w-full mb-10"
+        className="w-full mb-8"
         controls
         src={currentTrack}
       />
@@ -38,25 +35,23 @@ export default function Home() {
         {tracks.map((track) => (
           <div
             key={track.id}
-            className="border border-gray-700 rounded-lg p-4 flex justify-between items-center"
+            className="border border-gray-700 p-4 rounded"
           >
-            <div>
-              <h2 className="font-semibold text-lg">
-                {track.title}
-              </h2>
+            <h2 className="font-bold">
+              {track.title}
+            </h2>
 
-              <p className="text-gray-400">
-                {track.artist}
-              </p>
-            </div>
+            <p className="text-gray-400">
+              {track.artist}
+            </p>
 
             <button
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded"
-              onClick={() => {
+              className="mt-2 px-4 py-2 bg-blue-600 rounded"
+              onClick={() =>
                 setCurrentTrack(
                   `https://stream.kilored.es/${track.file_key}`
-                );
-              }}
+                )
+              }
             >
               Reproducir
             </button>
