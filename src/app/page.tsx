@@ -5,12 +5,17 @@ export default function Home() {
         Ottomusic
       </h1>
 
-      <audio
-        controls
-        className="mt-10"
-        src="/api/track/1"
-      />
+      <p className="mt-4 text-gray-400">
+        Tu biblioteca musical privada
+      </p>
 
+      <div className="mt-10">
+        <audio
+          controls
+          preload="metadata"
+          src="https://stream.kilored.es"
+        />
+      </div>
     </main>
   );
 }
