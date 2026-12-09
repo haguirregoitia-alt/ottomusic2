@@ -635,22 +635,32 @@ export default function Home() {
             ↷
           </button>
 
+          
           <button
+            type="button"
             className="control-button"
             onClick={changeRepeatMode}
             title={
               repeatMode === "off"
-                ? "Repetición desactivada"
+                ? "Activar repetición"
                 : repeatMode === "all"
                   ? "Repetir toda la cola"
                   : "Repetir canción"
             }
+            aria-label="Modo de repetición"
+            aria-pressed={repeatMode !== "off"}
             style={{
-              color: repeatMode !== "off" ? "#65d6a5" : "inherit"
+              color: repeatMode !== "off" ? "#65d6a5" : "#888",
+              background: repeatMode !== "off" ? "rgba(101, 214, 165, 0.18)" : "transparent",
+              border: repeatMode !== "off" ? "1px solid #65d6a5" : "1px solid transparent",
+              borderRadius: "8px",
+              opacity: 1,
+              cursor: "pointer"
             }}
           >
             {repeatMode === "one" ? "🔂" : "🔁"}
           </button>
+
 
         </div>
 
