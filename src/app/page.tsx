@@ -11,6 +11,8 @@ type Track = {
   file_key: string;
 };
 
+type RepeatMode = "off" | "all" | "one";
+
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds)) return "0:00";
 
@@ -22,19 +24,33 @@ function formatTime(seconds: number) {
 
 export default function Home() {
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [queue, setQueue] = useState<number[]>([]);
   const [search, setSearch] = useState("");
   const [currentIndex, setCurrentIndex] = useState(-1);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [playbackError, setPlaybackError] = useState("");
+
+  const [shuffle, setShuffle] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>("off");
+  const [volume, setVolume] = useState(0.8);
+  const [isMuted, setIsMuted] = useState(false);
+  const [showQueue, setShowQueue] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const currentTrack =
     currentIndex >= 0 ? tracks[currentIndex] : null;
+
+  const currentQueuePosition = currentTrack
+    ? queue.indexOf(currentTrack.id)
+    : -1;
 
   const filteredTracks = tracks.filter((track) => {
     const text = `${track.title} ${track.artist} ${track.album || ""}`
@@ -43,6 +59,7 @@ export default function Home() {
     return text.includes(search.toLowerCase().trim());
   });
 
+  // Cargar biblioteca musical
   useEffect(() => {
     async function loadTracks() {
       try {
@@ -62,6 +79,8 @@ export default function Home() {
         }
 
         setTracks(data);
+        setQueue(data.map((track: Track) => track.id));
+
       } catch (err) {
         setError(
           err instanceof Error
@@ -76,17 +95,30 @@ export default function Home() {
     loadTracks();
   }, []);
 
+  // Aplicar volumen
+  useEffect(() => {
+    const audio = audioRef.current;
+
+    if (!audio) return;
+
+    audio.volume = volume;
+    audio.muted = isMuted;
+  }, [volume, isMuted]);
+
+  // Cambiar canción
   useEffect(() => {
     const audio = audioRef.current;
 
     if (!audio || !currentTrack) return;
 
+    setPlaybackError("");
     audio.load();
 
     audio.play()
       .then(() => setIsPlaying(true))
       .catch(() => setIsPlaying(false));
-  }, [currentIndex, currentTrack]);
+
+  }, [currentIndex]);
 
   function playTrack(index: number) {
     if (index < 0 || index >= tracks.length) return;
@@ -94,6 +126,15 @@ export default function Home() {
     setCurrentIndex(index);
     setCurrentTime(0);
     setDuration(0);
+    setPlaybackError("");
+  }
+
+  function playTrackById(id: number) {
+    const index = tracks.findIndex((track) => track.id === id);
+
+    if (index !== -1) {
+      playTrack(index);
+    }
   }
 
   async function togglePlayback() {
@@ -112,8 +153,10 @@ export default function Home() {
       try {
         await audio.play();
         setIsPlaying(true);
+        setPlaybackError("");
       } catch {
         setIsPlaying(false);
+        setPlaybackError("No se ha podido iniciar la reproducción.");
       }
     } else {
       audio.pause();
@@ -121,26 +164,118 @@ export default function Home() {
     }
   }
 
-  function nextTrack() {
-    if (tracks.length === 0) return;
+  // Elegir una canción aleatoria
+  function playRandomTrack() {
+    const available = queue.filter((id) => id !== currentTrack?.id);
 
-    const nextIndex =
-      currentIndex < 0
-        ? 0
-        : (currentIndex + 1) % tracks.length;
+    if (available.length === 0) {
+      if (currentTrack) {
+        const audio = audioRef.current;
+        if (audio) {
+          audio.currentTime = 0;
+          audio.play().catch(() => setIsPlaying(false));
+        }
+      }
+      return;
+    }
 
-    playTrack(nextIndex);
+    const randomId = available[
+      Math.floor(Math.random() * available.length)
+    ];
+
+    playTrackById(randomId);
   }
 
+  // Siguiente canción manual
+  function nextTrack() {
+    if (queue.length === 0) return;
+
+    if (shuffle) {
+      playRandomTrack();
+      return;
+    }
+
+    const nextPosition = currentQueuePosition < 0
+      ? 0
+      : (currentQueuePosition + 1) % queue.length;
+
+    playTrackById(queue[nextPosition]);
+  }
+
+  // Canción anterior
   function previousTrack() {
-    if (tracks.length === 0) return;
+    if (queue.length === 0) return;
 
-    const previousIndex =
-      currentIndex <= 0
-        ? tracks.length - 1
-        : currentIndex - 1;
+    const audio = audioRef.current;
 
-    playTrack(previousIndex);
+    if (audio && audio.currentTime > 3) {
+      audio.currentTime = 0;
+      return;
+    }
+
+    const previousPosition = currentQueuePosition <= 0
+      ? queue.length - 1
+      : currentQueuePosition - 1;
+
+    playTrackById(queue[previousPosition]);
+  }
+
+  // Al terminar una canción
+  function handleEnded() {
+    if (repeatMode === "one") {
+      const audio = audioRef.current;
+
+      if (audio) {
+        audio.currentTime = 0;
+        audio.play().catch(() => setIsPlaying(false));
+      }
+
+      return;
+    }
+
+    if (shuffle) {
+      playRandomTrack();
+      return;
+    }
+
+    const nextPosition = currentQueuePosition + 1;
+
+    if (nextPosition < queue.length) {
+      playTrackById(queue[nextPosition]);
+      return;
+    }
+
+    if (repeatMode === "all" && queue.length > 0) {
+      playTrackById(queue[0]);
+      return;
+    }
+
+    setIsPlaying(false);
+  }
+
+  // Cambiar modo de repetición
+  function changeRepeatMode() {
+    setRepeatMode((current) => {
+      if (current === "off") return "all";
+      if (current === "all") return "one";
+      return "off";
+    });
+  }
+
+  // Cambiar posición de una canción en la cola
+  function moveQueueItem(index: number, direction: number) {
+    const newIndex = index + direction;
+
+    if (newIndex < 0 || newIndex >= queue.length) return;
+
+    setQueue((current) => {
+      const updated = [...current];
+
+      [updated[index], updated[newIndex]] =
+        [updated[newIndex], updated[index]];
+
+      return updated;
+    });
   }
 
   function handleSeek(value: string) {
@@ -153,8 +288,17 @@ export default function Home() {
     setCurrentTime(time);
   }
 
+  function toggleMute() {
+    setIsMuted((current) => !current);
+  }
+
+  const queueTracks = queue
+    .map((id) => tracks.find((track) => track.id === id))
+    .filter((track): track is Track => Boolean(track));
+
   return (
     <main className="app-shell">
+
       <aside className="sidebar">
         <div className="brand">
           Otto<span>Music</span>
@@ -187,9 +331,18 @@ export default function Home() {
           <span>♫</span>
           Todas las canciones
         </button>
+
+        <button
+          className="nav-button"
+          onClick={() => setShowQueue(!showQueue)}
+        >
+          <span>☷</span>
+          Cola de reproducción
+        </button>
       </aside>
 
       <section className="main-content">
+
         <header className="top-header">
           <div>
             <div className="welcome-label">
@@ -232,11 +385,17 @@ export default function Home() {
 
         <div className="section-heading">
           <h2>
-            {search ? "Resultados de búsqueda" : "Todas las canciones"}
+            {showQueue
+              ? "Cola de reproducción"
+              : search
+                ? "Resultados de búsqueda"
+                : "Todas las canciones"}
           </h2>
 
           <span className="track-count">
-            {filteredTracks.length} canciones
+            {showQueue
+              ? queueTracks.length
+              : filteredTracks.length} canciones
           </span>
         </div>
 
@@ -255,7 +414,72 @@ export default function Home() {
           </div>
         )}
 
-        {!loading && !error && filteredTracks.length === 0 && (
+        {!loading && !error && showQueue && (
+          <div style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "10px",
+            marginBottom: "30px"
+          }}>
+            {queueTracks.map((track, index) => {
+              const active = currentTrack?.id === track.id;
+
+              return (
+                <div
+                  key={track.id}
+                  className={`track-row ${active ? "is-playing" : ""}`}
+                >
+                  <div className="track-number">
+                    {active && isPlaying ? "♫" : index + 1}
+                  </div>
+
+                  <div className="track-info">
+                    <div className="track-name">
+                      {track.title}
+                    </div>
+
+                    <div className="track-artist">
+                      {track.artist}
+                    </div>
+                  </div>
+
+                  <div style={{
+                    display: "flex",
+                    gap: "5px",
+                    alignItems: "center"
+                  }}>
+                    <button
+                      className="control-button"
+                      title="Subir en la cola"
+                      disabled={index === 0}
+                      onClick={() => moveQueueItem(index, -1)}
+                    >
+                      ↑
+                    </button>
+
+                    <button
+                      className="control-button"
+                      title="Bajar en la cola"
+                      disabled={index === queueTracks.length - 1}
+                      onClick={() => moveQueueItem(index, 1)}
+                    >
+                      ↓
+                    </button>
+
+                    <button
+                      className="play-button"
+                      onClick={() => playTrackById(track.id)}
+                    >
+                      ▶ Reproducir
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {!loading && !error && !showQueue && filteredTracks.length === 0 && (
           <div className="empty-state">
             <strong>
               {search
@@ -269,7 +493,7 @@ export default function Home() {
           </div>
         )}
 
-        {!loading && !error && filteredTracks.length > 0 && (
+        {!loading && !error && !showQueue && filteredTracks.length > 0 && (
           <div className="track-list">
             {filteredTracks.map((track) => {
               const originalIndex = tracks.findIndex(
@@ -315,6 +539,7 @@ export default function Home() {
             })}
           </div>
         )}
+
       </section>
 
       <audio
@@ -333,16 +558,17 @@ export default function Home() {
         }}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
-        onEnded={nextTrack}
+        onEnded={handleEnded}
         onError={() => {
           setIsPlaying(false);
-          setError(
-            "No se ha podido reproducir este archivo. Comprueba su clave en R2."
+          setPlaybackError(
+            "No se ha podido reproducir esta canción. Comprueba su archivo en R2."
           );
         }}
       />
 
       <footer className="player-bar">
+
         <div className="player-track">
           <strong>
             {currentTrack?.title || "Selecciona una canción"}
@@ -351,9 +577,37 @@ export default function Home() {
           <span>
             {currentTrack?.artist || "OttoMusic"}
           </span>
+
+          {playbackError && (
+            <span style={{ color: "#ff7777", fontSize: "11px" }}>
+              {playbackError}
+            </span>
+          )}
         </div>
 
         <div className="player-controls">
+
+          
+          <button
+            type="button"
+            className="control-button"
+            onClick={() => setShuffle((current) => !current)}
+            title={shuffle ? "Desactivar reproducción aleatoria" : "Activar reproducción aleatoria"}
+            aria-label="Reproducción aleatoria"
+            aria-pressed={shuffle}
+            style={{
+              color: shuffle ? "#65d6a5" : "#888",
+              background: shuffle ? "rgba(101, 214, 165, 0.18)" : "transparent",
+              border: shuffle ? "1px solid #65d6a5" : "1px solid transparent",
+              borderRadius: "8px",
+              opacity: 1,
+              cursor: "pointer"
+            }}
+          >
+            🔀
+          </button>
+
+
           <button
             className="control-button"
             onClick={previousTrack}
@@ -380,6 +634,24 @@ export default function Home() {
           >
             ↷
           </button>
+
+          <button
+            className="control-button"
+            onClick={changeRepeatMode}
+            title={
+              repeatMode === "off"
+                ? "Repetición desactivada"
+                : repeatMode === "all"
+                  ? "Repetir toda la cola"
+                  : "Repetir canción"
+            }
+            style={{
+              color: repeatMode !== "off" ? "#65d6a5" : "inherit"
+            }}
+          >
+            {repeatMode === "one" ? "🔂" : "🔁"}
+          </button>
+
         </div>
 
         <div className="progress-area">
@@ -398,7 +670,50 @@ export default function Home() {
 
           <span>{formatTime(duration)}</span>
         </div>
+
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "8px",
+          minWidth: "110px"
+        }}>
+          <button
+            className="control-button"
+            onClick={toggleMute}
+            title={isMuted ? "Activar sonido" : "Silenciar"}
+          >
+            {isMuted || volume === 0 ? "🔇" : "🔊"}
+          </button>
+
+          <input
+            type="range"
+            min="0"
+            max="1"
+            step="0.05"
+            value={volume}
+            onChange={(event) => {
+              setVolume(Number(event.target.value));
+              setIsMuted(false);
+            }}
+            aria-label="Volumen"
+            style={{ width: "85px", accentColor: "#65d6a5" }}
+          />
+        </div>
+
+        <button
+          className="control-button"
+          onClick={() => setShowQueue(!showQueue)}
+          title="Mostrar cola de reproducción"
+          style={{
+            color: showQueue ? "#65d6a5" : "inherit"
+          }}
+        >
+          ☷
+        </button>
+
       </footer>
+
     </main>
   );
 }
