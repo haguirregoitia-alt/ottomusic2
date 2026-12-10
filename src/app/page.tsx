@@ -12,6 +12,14 @@ type Track = {
   file_key: string;
 };
 
+type Playlist = {
+  id: number;
+  name: string;
+  description?: string | null;
+  visibility: "private" | "family";
+  track_count: number;
+};
+
 type RepeatMode = "off" | "all" | "one";
 
 function formatTime(seconds: number) {
@@ -27,8 +35,11 @@ export default function Home() {
   const router = useRouter();
   const [authChecking, setAuthChecking] = useState(true);
   const [tracks, setTracks] = useState<Track[]>([]);
+  const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [selectedPlaylist, setSelectedPlaylist] = useState<Playlist | null>(null);
   const [queue, setQueue] = useState<number[]>([]);
   const [search, setSearch] = useState("");
+  const [libraryTracks, setLibraryTracks] = useState<Track[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -89,39 +100,244 @@ useEffect(() => {
 
   // Cargar biblioteca musical
   useEffect(() => {
-    async function loadTracks() {
-      try {
-        setLoading(true);
-        setError("");
+  async function loadPlaylists() {
+    try {
+      setLoading(true);
+      setError("");
 
-        const response = await fetch("https://api.kilored.es");
-
-        if (!response.ok) {
-          throw new Error(`Error del servidor: ${response.status}`);
+      const response = await fetch(
+        "/api/playlists",
+        {
+          method: "GET",
+          credentials: "include",
         }
+      );
 
-        const data = await response.json();
-
-        if (!Array.isArray(data)) {
-          throw new Error("La API no ha devuelto una lista de canciones.");
-        }
-
-        setTracks(data);
-        setQueue(data.map((track: Track) => track.id));
-
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "No se han podido cargar las canciones."
-        );
-      } finally {
-        setLoading(false);
+      if (!response.ok) {
+        throw new Error(`Error del servidor: ${response.status}`);
       }
+
+      const data = await response.json();
+
+      if (!Array.isArray(data)) {
+        throw new Error("La API no ha devuelto las listas.");
+      }
+
+      setPlaylists(data);
+      setSelectedPlaylist(null);
+      setTracks([]);
+      setQueue([]);
+
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No se han podido cargar las listas."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  loadPlaylists();
+}, []);
+
+async function searchLibrary(query: string) {
+  try {
+    setLoading(true);
+    setError("");
+
+    const params = new URLSearchParams({
+      search: query,
+      limit: "50",
+      offset: "0",
+    });
+
+    const response = await fetch(
+      `/api/tracks?${params.toString()}`,
+      {
+        method: "GET",
+        credentials: "include",
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Error al buscar canciones: ${response.status}`);
     }
 
-    loadTracks();
-  }, []);
+    const data = await response.json();
+
+    setLibraryTracks(
+      Array.isArray(data.tracks) ? data.tracks : []
+    );
+
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "No se pudieron buscar las canciones."
+    );
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function addTrackToPlaylist(track: Track) {
+  if (!selectedPlaylist) {
+    setError("Primero debes abrir una lista.");
+    return;
+  }
+
+  try {
+    setError("");
+
+    const response = await fetch(
+      `/api/playlists/${selectedPlaylist.id}/tracks`,
+      {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          track_id: track.id,
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "No se pudo añadir la canción.");
+    }
+
+    await openPlaylist(selectedPlaylist);
+
+    setSearch("");
+    setLibraryTracks([]);
+
+    const playlistsResponse = await fetch("/api/playlists", {
+      method: "GET",
+      credentials: "include",
+    });
+
+    if (playlistsResponse.ok) {
+      const playlistsData = await playlistsResponse.json();
+      setPlaylists(playlistsData);
+    }
+
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "No se pudo añadir la canción."
+    );
+  }
+}
+
+async function openPlaylist(playlist: Playlist) {
+  try {
+    setLoading(true);
+    setError("");
+
+    const response = await fetch(
+      `/api/playlists/${playlist.id}/tracks`,
+      {
+        method: "GET",
+        credentials: "include",
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(`Error al abrir la lista: ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data)) {
+      throw new Error("La API no ha devuelto las canciones.");
+    }
+
+    setTracks(data);
+    setQueue(data.map((track: Track) => track.id));
+    setCurrentIndex(-1);
+    setSelectedPlaylist(playlist);
+
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "No se ha podido abrir la lista."
+    );
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function createPlaylist() {
+  const name = window.prompt("¿Qué nombre quieres poner a la nueva lista?");
+
+  if (!name || !name.trim()) {
+    return;
+  }
+
+  try {
+    setLoading(true);
+    setError("");
+
+    const response = await fetch(
+      "/api/playlists",
+      {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "No se pudo crear la lista.");
+    }
+
+    const playlistsResponse = await fetch(
+      "https://api.kilored.es/playlists",
+      {
+        method: "GET",
+        credentials: "include",
+      }
+    );
+
+    if (!playlistsResponse.ok) {
+      const errorText = await playlistsResponse.text();
+
+      throw new Error(
+        `La lista se creó, pero falló la actualización. HTTP ${playlistsResponse.status}: ${errorText}`
+      );
+    }  
+
+    const playlistsData = await playlistsResponse.json();
+
+    setPlaylists(playlistsData);
+    setSelectedPlaylist(null);
+    setTracks([]);
+    setQueue([]);
+
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "No se pudo crear la lista."
+    );
+  } finally {
+    setLoading(false);
+  }
+}
 
   // Aplicar volumen
   useEffect(() => {
@@ -407,10 +623,49 @@ useEffect(() => {
               type="search"
               placeholder="Buscar canción, artista o álbum..."
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                const value = event.target.value;
+                setSearch(value);
+
+                if (value.trim().length >= 2) {
+                  searchLibrary(value.trim());
+                } else {
+                  setLibraryTracks([]);
+                }
+              }}
             />
           </div>
-        </header>
+                </header>
+
+        {search.trim().length >= 2 && (
+          <section className="section">
+            <div className="section-heading">
+              <h2>Resultados de búsqueda</h2>
+            </div>
+
+            {libraryTracks.length === 0 ? (
+              <p>No se han encontrado canciones.</p>
+            ) : (
+              <div className="track-list">
+                {libraryTracks.map((track) => (
+                  <div className="track-row" key={track.id}>
+                    <div className="track-info">
+                      <strong>{track.title}</strong>
+                      <span>{track.artist}</span>
+                    </div>
+
+                    <button
+                      onClick={() => addTrackToPlaylist(track)}
+                      disabled={!selectedPlaylist}
+                    >
+                      Añadir
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
 
         <section className="hero">
           <div className="hero-label">
@@ -428,27 +683,217 @@ useEffect(() => {
           </p>
         </section>
 
-        <div className="section-heading">
-          <h2>
-            {showQueue
-              ? "Cola de reproducción"
-              : search
-                ? "Resultados de búsqueda"
-                : "Todas las canciones"}
-          </h2>
+        
+<div className="section-heading">
+  <h2>
+    {showQueue
+      ? "Cola de reproducción"
+      : selectedPlaylist
+        ? selectedPlaylist.name
+        : "Tu biblioteca"}
+  </h2>
 
-          <span className="track-count">
-            {showQueue
-              ? queueTracks.length
-              : filteredTracks.length} canciones
-          </span>
-        </div>
+  {!showQueue && (
+    <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+      {selectedPlaylist && (
+        <button
+          className="control-button"
+          onClick={() => {
+            setSelectedPlaylist(null);
+            setTracks([]);
+            setQueue([]);
+            setSearch("");
+          }}
+        >
+          ← Volver a mis listas
+        </button>
+      )}
 
-        {loading && (
-          <div className="loading">
-            Cargando tu biblioteca musical...
+      {!selectedPlaylist && (
+        <button
+          className="play-button"
+          onClick={createPlaylist}
+        >
+          + Crear nueva lista
+        </button>
+      )}
+    </div>
+  )}
+
+  {showQueue && (
+    <span className="track-count">
+      {queueTracks.length} canciones
+    </span>
+  )}
+</div>
+
+{loading && (
+  <div className="loading">
+    Cargando tu biblioteca musical...
+  </div>
+)}
+
+{!loading && error && (
+  <div className="error-message">
+    {error}
+    <br />
+    <br />
+    Comprueba que la API de OttoMusic está disponible.
+  </div>
+)}
+
+{!loading && !error && showQueue && (
+  <div style={{
+    display: "flex",
+    flexDirection: "column",
+    gap: "10px",
+    marginBottom: "30px"
+  }}>
+    {queueTracks.map((track, index) => {
+      const active = currentTrack?.id === track.id;
+
+      return (
+        <div
+          key={track.id}
+          className={`track-row ${active ? "is-playing" : ""}`}
+        >
+          <div className="track-number">
+            {active && isPlaying ? "♫" : index + 1}
           </div>
-        )}
+
+          <div className="track-info">
+            <div className="track-name">{track.title}</div>
+            <div className="track-artist">{track.artist}</div>
+          </div>
+
+          <div style={{
+            display: "flex",
+            gap: "5px",
+            alignItems: "center"
+          }}>
+            <button
+              className="control-button"
+              title="Subir en la cola"
+              disabled={index === 0}
+              onClick={() => moveQueueItem(index, -1)}
+            >
+              ↑
+            </button>
+
+            <button
+              className="control-button"
+              title="Bajar en la cola"
+              disabled={index === queueTracks.length - 1}
+              onClick={() => moveQueueItem(index, 1)}
+            >
+              ↓
+            </button>
+
+            <button
+              className="play-button"
+              onClick={() => playTrackById(track.id)}
+            >
+              ▶ Reproducir
+            </button>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+)}
+
+{!loading && !error && !showQueue && !selectedPlaylist && (
+  playlists.length === 0 ? (
+    <div className="empty-state">
+      <strong>Tu biblioteca está vacía</strong>
+      Crea tu primera lista para organizar tu música.
+    </div>
+  ) : (
+    <div className="track-list">
+      {playlists.map((playlist) => (
+        <div
+          key={playlist.id}
+          className="track-row"
+          style={{ cursor: "pointer" }}
+          onClick={() => openPlaylist(playlist)}
+        >
+          <div className="track-number">♫</div>
+
+          <div className="track-info">
+            <div className="track-name">
+              {playlist.name}
+            </div>
+
+            <div className="track-artist">
+              {playlist.track_count} canciones
+            </div>
+          </div>
+
+          <button className="play-button">
+            Abrir lista →
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+)}
+
+{!loading && !error && !showQueue && selectedPlaylist && (
+  filteredTracks.length === 0 ? (
+    <div className="empty-state">
+      <strong>
+        {search ? "No encontramos esa canción" : "Esta lista está vacía"}
+      </strong>
+      {search
+        ? "Prueba con otro título o artista."
+        : "Más adelante podrás añadir canciones desde el buscador."}
+    </div>
+  ) : (
+    <div className="track-list">
+      {filteredTracks.map((track) => {
+        const originalIndex = tracks.findIndex(
+          (item) => item.id === track.id
+        );
+
+        const active = currentTrack?.id === track.id;
+
+        return (
+          <div
+            key={track.id}
+            className={`track-row ${active ? "is-playing" : ""}`}
+          >
+            <div className="track-number">
+              {active && isPlaying ? "♫" : track.id}
+            </div>
+
+            <div className="track-info">
+              <div className="track-name">{track.title}</div>
+
+              <div className="track-artist">
+                {track.artist}
+                {track.album ? ` · ${track.album}` : ""}
+              </div>
+            </div>
+
+            <button
+              className="play-button"
+              onClick={() => {
+                if (active) {
+                  togglePlayback();
+                } else {
+                  playTrack(originalIndex);
+                }
+              }}
+            >
+              {active && isPlaying ? "Pausar" : "▶ Reproducir"}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  )
+)}
+
 
         {!loading && error && (
           <div className="error-message">
@@ -524,66 +969,6 @@ useEffect(() => {
           </div>
         )}
 
-        {!loading && !error && !showQueue && filteredTracks.length === 0 && (
-          <div className="empty-state">
-            <strong>
-              {search
-                ? "No encontramos esa canción"
-                : "Tu biblioteca está vacía"}
-            </strong>
-
-            {search
-              ? "Prueba con otro título o artista."
-              : "Cuando tengas canciones en D1 aparecerán aquí."}
-          </div>
-        )}
-
-        {!loading && !error && !showQueue && filteredTracks.length > 0 && (
-          <div className="track-list">
-            {filteredTracks.map((track) => {
-              const originalIndex = tracks.findIndex(
-                (item) => item.id === track.id
-              );
-
-              const active = currentTrack?.id === track.id;
-
-              return (
-                <div
-                  key={track.id}
-                  className={`track-row ${active ? "is-playing" : ""}`}
-                >
-                  <div className="track-number">
-                    {active && isPlaying ? "♫" : track.id}
-                  </div>
-
-                  <div className="track-info">
-                    <div className="track-name">
-                      {track.title}
-                    </div>
-
-                    <div className="track-artist">
-                      {track.artist}
-                      {track.album ? ` · ${track.album}` : ""}
-                    </div>
-                  </div>
-
-                  <button
-                    className="play-button"
-                    onClick={() => {
-                      if (active) {
-                        togglePlayback();
-                      } else {
-                        playTrack(originalIndex);
-                      }
-                    }}
-                  >
-                    {active && isPlaying ? "Pausar" : "▶ Reproducir"}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
 
       </section>
 

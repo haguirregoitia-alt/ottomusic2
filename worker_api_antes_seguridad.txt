@@ -1,0 +1,635 @@
+
+const SESSION_DAYS = 30;
+const PASSWORD_ITERATIONS = 310000;
+
+const ALLOWED_ORIGINS = [
+  "http://localhost:3000",
+  "https://musica.kilored.es"
+];
+
+function corsHeaders(request) {
+  const origin = request.headers.get("Origin");
+
+  return {
+    "Access-Control-Allow-Origin":
+      ALLOWED_ORIGINS.includes(origin) ? origin : "https://musica.kilored.es",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, X-Admin-Secret",
+    "Access-Control-Allow-Credentials": "true",
+    "Vary": "Origin"
+  };
+}
+
+function json(data, status, headers) {
+  return Response.json(data, {
+    status: status || 200,
+    headers
+  });
+}
+
+function randomHex(bytes = 32) {
+  const array = new Uint8Array(bytes);
+  crypto.getRandomValues(array);
+
+  return Array.from(array)
+    .map(value => value.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function randomCode(bytes = 24) {
+  const array = new Uint8Array(bytes);
+  crypto.getRandomValues(array);
+
+  let binary = "";
+  for (const value of array) {
+    binary += String.fromCharCode(value);
+  }
+
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=/g, "");
+}
+
+async function sha256(value) {
+  const data = new TextEncoder().encode(value);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+
+  return Array.from(new Uint8Array(hash))
+    .map(value => value.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function hashPassword(password) {
+  const salt = randomHex(16);
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+
+  const bits = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: new TextEncoder().encode(salt),
+      iterations: PASSWORD_ITERATIONS,
+      hash: "SHA-256"
+    },
+    key,
+    256
+  );
+
+  const hash = Array.from(new Uint8Array(bits))
+    .map(value => value.toString(16).padStart(2, "0"))
+    .join("");
+
+  return `pbkdf2$${PASSWORD_ITERATIONS}$${salt}$${hash}`;
+}
+
+async function verifyPassword(password, stored) {
+  try {
+    const parts = stored.split("$");
+
+    if (parts.length !== 4 || parts[0] !== "pbkdf2") {
+      return false;
+    }
+
+    const iterations = Number(parts[1]);
+
+    if (
+      !Number.isInteger(iterations) ||
+      iterations < 100000 ||
+      iterations > 1000000
+    ) {
+      return false;
+    }
+
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(password),
+      "PBKDF2",
+      false,
+      ["deriveBits"]
+    );
+
+    const bits = await crypto.subtle.deriveBits(
+      {
+        name: "PBKDF2",
+        salt: new TextEncoder().encode(parts[2]),
+        iterations,
+        hash: "SHA-256"
+      },
+      key,
+      256
+    );
+
+    const calculated = Array.from(new Uint8Array(bits))
+      .map(value => value.toString(16).padStart(2, "0"))
+      .join("");
+
+    return calculated === parts[3];
+
+  } catch {
+    return false;
+  }
+}
+
+function getCookie(request, name) {
+  const cookie = request.headers.get("Cookie") || "";
+
+  const item = cookie
+    .split(";")
+    .map(value => value.trim())
+    .find(value => value.startsWith(name + "="));
+
+  return item ? item.substring(name.length + 1) : null;
+}
+
+function sessionCookie(token) {
+  return `ottomusic_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Domain=kilored.es; Max-Age=${SESSION_DAYS * 86400}`;
+}
+
+function clearSessionCookie() {
+  return "ottomusic_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Domain=kilored.es; Max-Age=0";
+}
+
+async function createSession(env, accountId, profileId = null) {
+  const token = randomHex(32);
+  const tokenHash = await sha256(token);
+
+  const expiresAt = new Date(
+    Date.now() + SESSION_DAYS * 86400000
+  ).toISOString();
+
+  await env.DB.prepare(`
+    INSERT INTO sessions (
+      token_hash,
+      account_id,
+      profile_id,
+      expires_at
+    )
+    VALUES (?, ?, ?, ?)
+  `).bind(
+    tokenHash,
+    accountId,
+    profileId,
+    expiresAt
+  ).run();
+
+  return token;
+}
+
+async function getSession(request, env) {
+  const token = getCookie(request, "ottomusic_session");
+
+  if (!token) return null;
+
+  const tokenHash = await sha256(token);
+
+  return await env.DB.prepare(`
+    SELECT
+      token_hash,
+      account_id,
+      profile_id,
+      expires_at
+    FROM sessions
+    WHERE token_hash = ?
+      AND revoked_at IS NULL
+      AND expires_at > ?
+  `).bind(
+    tokenHash,
+    new Date().toISOString()
+  ).first();
+}
+
+async function handleRequest(request, env) {
+  const headers = corsHeaders(request);
+  const url = new URL(request.url);
+  const path = url.pathname;
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers
+    });
+  }
+
+  // BIBLIOTECA MUSICAL ORIGINAL
+  if (path === "/" && request.method === "GET") {
+    try {
+      const result = await env.DB.prepare(`
+        SELECT
+          id,
+          title,
+          artist,
+          file_key
+        FROM tracks
+        ORDER BY id
+      `).all();
+
+      return json(result.results, 200, headers);
+
+    } catch (error) {
+      return json({
+        error: "Error consultando la base de datos"
+      }, 500, headers);
+    }
+  }
+
+  // GENERAR INVITACIÓN
+  if (path === "/admin/invitations" && request.method === "POST") {
+    const suppliedSecret = request.headers.get("X-Admin-Secret");
+
+    if (
+      !suppliedSecret ||
+      suppliedSecret !== env.INVITATION_ADMIN_SECRET
+    ) {
+      return json({
+        error: "No autorizado"
+      }, 401, headers);
+    }
+
+    try {
+      const body = await request.json();
+      const days = Number(body.expiryDays || 7);
+
+      if (!Number.isInteger(days) || days < 1 || days > 30) {
+        return json({
+          error: "La duración debe estar entre 1 y 30 días"
+        }, 400, headers);
+      }
+
+      const code = randomCode();
+      const codeHash = await sha256(code);
+
+      const expiresAt = new Date(
+        Date.now() + days * 86400000
+      ).toISOString();
+
+      await env.DB.prepare(`
+        INSERT INTO invitations (
+          code_hash,
+          expires_at
+        )
+        VALUES (?, ?)
+      `).bind(codeHash, expiresAt).run();
+
+      return json({
+        success: true,
+        invitationCode: code,
+        expiresAt
+      }, 201, headers);
+
+    } catch (error) {
+      return json({
+        error: "No se pudo crear la invitación"
+      }, 500, headers);
+    }
+  }
+
+  // REGISTRAR CUENTA FAMILIAR
+  if (path === "/auth/register" && request.method === "POST") {
+    try {
+      const body = await request.json();
+
+      const invitationCode = String(body.invitationCode || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+      const familyName = String(body.familyName || "").trim();
+
+      if (!invitationCode || !email || !password || !familyName) {
+        return json({
+          error: "Completa todos los campos"
+        }, 400, headers);
+      }
+
+      if (
+        email.length > 254 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      ) {
+        return json({
+          error: "El correo electrónico no es válido"
+        }, 400, headers);
+      }
+
+      if (password.length < 10 || password.length > 128) {
+        return json({
+          error: "La contraseña debe tener entre 10 y 128 caracteres"
+        }, 400, headers);
+      }
+
+      if (familyName.length > 60) {
+        return json({
+          error: "El nombre de la familia es demasiado largo"
+        }, 400, headers);
+      }
+
+      const codeHash = await sha256(invitationCode);
+
+      const invitation = await env.DB.prepare(`
+        SELECT id
+        FROM invitations
+        WHERE code_hash = ?
+          AND used_at IS NULL
+          AND expires_at > ?
+      `).bind(
+        codeHash,
+        new Date().toISOString()
+      ).first();
+
+      if (!invitation) {
+        return json({
+          error: "La invitación no existe, ha caducado o ya se ha utilizado"
+        }, 400, headers);
+      }
+
+      const passwordHash = await hashPassword(password);
+
+      const accountResult = await env.DB.prepare(`
+        INSERT INTO accounts (
+          email,
+          password_hash
+        )
+        VALUES (?, ?)
+        RETURNING id
+      `).bind(email, passwordHash).first();
+
+      if (!accountResult) {
+        return json({
+          error: "No se pudo crear la cuenta"
+        }, 500, headers);
+      }
+
+      const accountId = accountResult.id;
+
+      try {
+        const profileResult = await env.DB.prepare(`
+          INSERT INTO profiles (
+            account_id,
+            name,
+            role
+          )
+          VALUES (?, ?, 'admin')
+          RETURNING id
+        `).bind(accountId, familyName).first();
+
+        if (!profileResult) {
+          throw new Error("No se pudo crear el perfil administrador");
+        }
+
+        const invitationUpdate = await env.DB.prepare(`
+          UPDATE invitations
+          SET
+            used_at = CURRENT_TIMESTAMP,
+            used_by_account_id = ?
+          WHERE id = ?
+            AND used_at IS NULL
+            AND expires_at > ?
+        `).bind(
+          accountId,
+          invitation.id,
+          new Date().toISOString()
+        ).run();
+
+        if (invitationUpdate.meta.changes !== 1) {
+          throw new Error("La invitación ya ha sido utilizada");
+        }
+
+        const token = await createSession(
+          env,
+          accountId,
+          profileResult.id
+        );
+
+        return json({
+          success: true,
+          account: {
+            id: accountId,
+            email
+          },
+          profile: {
+            id: profileResult.id,
+            name: familyName,
+            role: "admin"
+          }
+        }, 201, {
+          ...headers,
+          "Set-Cookie": sessionCookie(token)
+        });
+
+      } catch (error) {
+        await env.DB.prepare(`
+          DELETE FROM accounts WHERE id = ?
+        `).bind(accountId).run();
+
+        return json({
+          error: "No se pudo completar el registro. Comprueba la invitación y vuelve a intentarlo."
+        }, 400, headers);
+      }
+
+    } catch (error) {
+      if (String(error.message).includes("UNIQUE")) {
+        return json({
+          error: "Ya existe una cuenta con ese correo electrónico"
+        }, 409, headers);
+      }
+
+      return json({
+        error: "Error al registrar la cuenta"
+      }, 500, headers);
+    }
+  }
+
+  // INICIAR SESIÓN
+  if (path === "/auth/login" && request.method === "POST") {
+    try {
+      const body = await request.json();
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "");
+
+      if (!email || !password) {
+        return json({
+          error: "Introduce el correo y la contraseña"
+        }, 400, headers);
+      }
+
+      const account = await env.DB.prepare(`
+        SELECT id, email, password_hash
+        FROM accounts
+        WHERE email = ?
+      `).bind(email).first();
+
+      if (!account || !(await verifyPassword(password, account.password_hash))) {
+        return json({
+          error: "Correo o contraseña incorrectos"
+        }, 401, headers);
+      }
+
+      const profiles = await env.DB.prepare(`
+        SELECT id, name, role, avatar_url
+        FROM profiles
+        WHERE account_id = ?
+        ORDER BY id
+      `).bind(account.id).all();
+
+      const token = await createSession(env, account.id);
+
+      return json({
+        success: true,
+        account: {
+          id: account.id,
+          email: account.email
+        },
+        profiles: profiles.results
+      }, 200, {
+        ...headers,
+        "Set-Cookie": sessionCookie(token)
+      });
+
+    } catch (error) {
+      return json({
+        error: "Error al iniciar sesión"
+      }, 500, headers);
+    }
+  }
+
+  // CONSULTAR SESIÓN Y PERFILES
+  if (path === "/auth/me" && request.method === "GET") {
+    try {
+      const session = await getSession(request, env);
+
+      if (!session) {
+        return json({
+          authenticated: false
+        }, 401, headers);
+      }
+
+      const account = await env.DB.prepare(`
+        SELECT id, email
+        FROM accounts
+        WHERE id = ?
+      `).bind(session.account_id).first();
+
+      const profiles = await env.DB.prepare(`
+        SELECT id, name, role, avatar_url
+        FROM profiles
+        WHERE account_id = ?
+        ORDER BY id
+      `).bind(session.account_id).all();
+
+      return json({
+        authenticated: true,
+        account,
+        activeProfileId: session.profile_id,
+        profiles: profiles.results
+      }, 200, headers);
+
+    } catch (error) {
+      return json({
+        error: "No se pudo consultar la sesión"
+      }, 500, headers);
+    }
+  }
+
+  // SELECCIONAR PERFIL
+  if (path === "/auth/select-profile" && request.method === "POST") {
+    try {
+      const session = await getSession(request, env);
+
+      if (!session) {
+        return json({
+          error: "La sesión ha caducado"
+        }, 401, headers);
+      }
+
+      const body = await request.json();
+      const profileId = Number(body.profileId);
+
+      if (!Number.isInteger(profileId) || profileId <= 0) {
+        return json({
+          error: "Perfil no válido"
+        }, 400, headers);
+      }
+
+      const profile = await env.DB.prepare(`
+        SELECT id, name, role, avatar_url
+        FROM profiles
+        WHERE id = ?
+          AND account_id = ?
+      `).bind(
+        profileId,
+        session.account_id
+      ).first();
+
+      if (!profile) {
+        return json({
+          error: "Este perfil no pertenece a tu cuenta"
+        }, 403, headers);
+      }
+
+      await env.DB.prepare(`
+        UPDATE sessions
+        SET profile_id = ?
+        WHERE token_hash = ?
+          AND account_id = ?
+      `).bind(
+        profileId,
+        session.token_hash,
+        session.account_id
+      ).run();
+
+      return json({
+        success: true,
+        profile
+      }, 200, headers);
+
+    } catch (error) {
+      return json({
+        error: "No se pudo seleccionar el perfil"
+      }, 500, headers);
+    }
+  }
+
+  // CERRAR SESIÓN
+  if (path === "/auth/logout" && request.method === "POST") {
+    try {
+      const token = getCookie(request, "ottomusic_session");
+
+      if (token) {
+        const tokenHash = await sha256(token);
+
+        await env.DB.prepare(`
+          UPDATE sessions
+          SET revoked_at = CURRENT_TIMESTAMP
+          WHERE token_hash = ?
+        `).bind(tokenHash).run();
+      }
+
+      return json({
+        success: true
+      }, 200, {
+        ...headers,
+        "Set-Cookie": clearSessionCookie()
+      });
+
+    } catch (error) {
+      return json({
+        error: "No se pudo cerrar la sesión"
+      }, 500, headers);
+    }
+  }
+
+  return json({
+    error: "Ruta no encontrada"
+  }, 404, headers);
+}
+
+export default {
+  async fetch(request, env) {
+    return handleRequest(request, env);
+  }
+};
