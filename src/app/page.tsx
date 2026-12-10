@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Track = {
   id: number;
@@ -23,6 +24,8 @@ function formatTime(seconds: number) {
 }
 
 export default function Home() {
+  const router = useRouter();
+  const [authChecking, setAuthChecking] = useState(true);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [queue, setQueue] = useState<number[]>([]);
   const [search, setSearch] = useState("");
@@ -44,6 +47,31 @@ export default function Home() {
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+
+  // Comprobar sesión antes de mostrar el dashboard
+useEffect(() => {
+  async function checkSession() {
+    try {
+      const response = await fetch("/api/auth/me", {
+        method: "GET",
+        credentials: "include",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.authenticated) {
+        router.replace("/login");
+        return;
+      }
+
+      setAuthChecking(false);
+    } catch {
+      router.replace("/login");
+    }
+  }
+
+  checkSession();
+}, [router]);
 
   const currentTrack =
     currentIndex >= 0 ? tracks[currentIndex] : null;
@@ -295,6 +323,14 @@ export default function Home() {
   const queueTracks = queue
     .map((id) => tracks.find((track) => track.id === id))
     .filter((track): track is Track => Boolean(track));
+
+   if (authChecking) {
+  return (
+    <div className="loading">
+      Comprobando sesión...
+    </div>
+  );
+} 
 
   return (
     <main className="app-shell">
