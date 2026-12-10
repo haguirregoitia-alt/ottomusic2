@@ -917,7 +917,7 @@ async function createPlaylist() {
       {playlists.map((playlist) => (
         <div
           key={playlist.id}
-          className="track-row"
+          className="track-row playlist-row"
         >
           <div
             className="track-number"
@@ -941,26 +941,28 @@ async function createPlaylist() {
             </div>
           </div>
 
-          <button
-            className="play-button"
-            onClick={() => openPlaylist(playlist)}
-          >
-            Abrir lista →
-          </button>
+          <div className="playlist-actions">
+            <button
+              className="play-button"
+              onClick={() => openPlaylist(playlist)}
+            >
+              Abrir lista →
+            </button>
 
-          <button
-            className="play-button"
-            onClick={() => renamePlaylist(playlist)}
-          >
-            Renombrar
-          </button>
+            <button
+              className="play-button"
+              onClick={() => renamePlaylist(playlist)}
+            >
+              Renombrar
+            </button>
 
-          <button
-            className="play-button"
-            onClick={() => deletePlaylist(playlist)}
-          >
-            Eliminar
-          </button>
+            <button
+              className="play-button"
+              onClick={() => deletePlaylist(playlist)}
+            >
+              Eliminar
+            </button>
+          </div>
         </div>
       ))}
     </div>
