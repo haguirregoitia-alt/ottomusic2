@@ -1,7 +1,15 @@
+
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: "https://api.kilored.es/:path*",
+      },
+    ];
+  },
 };
 
 export default nextConfig;

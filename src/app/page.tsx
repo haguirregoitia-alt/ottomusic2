@@ -339,6 +339,15 @@ export default function Home() {
           <span>☷</span>
           Cola de reproducción
         </button>
+
+        <button
+          className="nav-button"
+          onClick={() => window.location.href = "/familia"}
+        >
+          <span>♙</span>
+          Gestión familiar
+        </button>
+
       </aside>
 
       <section className="main-content">

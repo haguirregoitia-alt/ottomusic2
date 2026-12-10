@@ -23,7 +23,7 @@ export default function SeleccionarPerfilPage() {
   useEffect(() => {
     async function loadProfiles() {
       try {
-        const response = await fetch("https://api.kilored.es/auth/me", {
+        const response = await fetch("/api/auth/me", {
           method: "GET",
           credentials: "include",
         });
@@ -57,7 +57,7 @@ export default function SeleccionarPerfilPage() {
 
     try {
       const response = await fetch(
-        "https://api.kilored.es/auth/select-profile",
+        "/api/auth/select-profile",
         {
           method: "POST",
           credentials: "include",
@@ -160,7 +160,7 @@ export default function SeleccionarPerfilPage() {
           style={styles.logout}
           onClick={async () => {
             try {
-              await fetch("https://api.kilored.es/auth/logout", {
+              await fetch("/api/auth/logout", {
                 method: "POST",
                 credentials: "include",
               });
