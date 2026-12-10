@@ -235,6 +235,109 @@ async function addTrackToPlaylist(track: Track) {
   }
 }
 
+
+async function renamePlaylist(playlist: Playlist) {
+  const name = window.prompt(
+    "Nuevo nombre para la lista:",
+    playlist.name
+  );
+
+  if (!name || !name.trim() || name.trim() === playlist.name) {
+    return;
+  }
+
+  try {
+    setError("");
+
+    const response = await fetch(
+      `/api/playlists/${playlist.id}`,
+      {
+        method: "PATCH",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("No se pudo cambiar el nombre de la lista.");
+    }
+
+    const playlistsResponse = await fetch("/api/playlists", {
+      method: "GET",
+      credentials: "include",
+    });
+
+    if (!playlistsResponse.ok) {
+      throw new Error("No se pudo actualizar la biblioteca.");
+    }
+
+    const playlistsData = await playlistsResponse.json();
+    setPlaylists(playlistsData);
+
+    if (selectedPlaylist?.id === playlist.id) {
+      setSelectedPlaylist({
+        ...selectedPlaylist,
+        name: name.trim(),
+      });
+    }
+
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Error al cambiar el nombre."
+    );
+  }
+}
+
+async function deletePlaylist(playlist: Playlist) {
+  const confirmed = window.confirm(
+    `¿Seguro que quieres eliminar la lista "${playlist.name}"?`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setError("");
+
+    const response = await fetch(
+      `/api/playlists/${playlist.id}`,
+      {
+        method: "DELETE",
+        credentials: "include",
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("No se pudo eliminar la lista.");
+    }
+
+    setPlaylists((current) =>
+      current.filter((item) => item.id !== playlist.id)
+    );
+
+    if (selectedPlaylist?.id === playlist.id) {
+      setSelectedPlaylist(null);
+      setTracks([]);
+      setQueue([]);
+      setCurrentIndex(-1);
+    }
+
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Error al eliminar la lista."
+    );
+  }
+}
+
+
 async function openPlaylist(playlist: Playlist) {
   try {
     setLoading(true);
@@ -809,17 +912,26 @@ async function createPlaylist() {
       Crea tu primera lista para organizar tu música.
     </div>
   ) : (
+    
     <div className="track-list">
       {playlists.map((playlist) => (
         <div
           key={playlist.id}
           className="track-row"
-          style={{ cursor: "pointer" }}
-          onClick={() => openPlaylist(playlist)}
         >
-          <div className="track-number">♫</div>
+          <div
+            className="track-number"
+            onClick={() => openPlaylist(playlist)}
+            style={{ cursor: "pointer" }}
+          >
+            ♫
+          </div>
 
-          <div className="track-info">
+          <div
+            className="track-info"
+            onClick={() => openPlaylist(playlist)}
+            style={{ cursor: "pointer" }}
+          >
             <div className="track-name">
               {playlist.name}
             </div>
@@ -829,12 +941,30 @@ async function createPlaylist() {
             </div>
           </div>
 
-          <button className="play-button">
+          <button
+            className="play-button"
+            onClick={() => openPlaylist(playlist)}
+          >
             Abrir lista →
+          </button>
+
+          <button
+            className="play-button"
+            onClick={() => renamePlaylist(playlist)}
+          >
+            Renombrar
+          </button>
+
+          <button
+            className="play-button"
+            onClick={() => deletePlaylist(playlist)}
+          >
+            Eliminar
           </button>
         </div>
       ))}
     </div>
+
   )
 )}
 
