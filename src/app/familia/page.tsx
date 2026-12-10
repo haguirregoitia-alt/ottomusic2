@@ -196,6 +196,42 @@ export default function FamiliaPage() {
     }
   }
 
+    async function logoutAllSessions() {
+    const confirmed = window.confirm(
+      "¿Quieres cerrar todas las sesiones de OttoMusic? Todos los dispositivos tendrán que iniciar sesión de nuevo."
+    );
+
+    if (!confirmed) return;
+
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await fetch(`${API}/auth/logout-all`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.error || "No se pudieron cerrar todas las sesiones."
+        );
+      }
+
+      router.replace("/login");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No se pudieron cerrar todas las sesiones."
+      );
+      setSaving(false);
+    }
+  }
+
   const styles: { [key: string]: React.CSSProperties } = {
     page: {
       minHeight: "100vh",
@@ -463,6 +499,26 @@ export default function FamiliaPage() {
                   </div>
                 ))
               )}
+            </section>
+
+                        <section style={styles.panel}>
+              <h2 style={{ fontSize: "19px", marginTop: 0 }}>
+                Seguridad de la cuenta
+              </h2>
+
+              <p style={{ color: "#a1a1aa", fontSize: "14px", lineHeight: 1.5 }}>
+                Si has iniciado sesión en otros dispositivos, puedes cerrar
+                todas las sesiones de la cuenta. Todos tendrán que volver a
+                identificarse.
+              </p>
+
+              <button
+                style={styles.deleteButton}
+                onClick={logoutAllSessions}
+                disabled={saving}
+              >
+                Cerrar sesión en todos los dispositivos
+              </button>
             </section>
 
             <button
