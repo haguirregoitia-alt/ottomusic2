@@ -12,13 +12,16 @@ type Track = {
   file_key: string;
 };
 
+
 type Playlist = {
   id: number;
   name: string;
   description?: string | null;
   visibility: "private" | "family";
   track_count: number;
+  preview_covers?: (string | null)[];
 };
+
 
 type RepeatMode = "off" | "all" | "one";
 
@@ -133,7 +136,27 @@ useEffect(() => {
         throw new Error("La API no ha devuelto las listas.");
       }
 
-      setPlaylists(data);
+      
+      setPlaylists(
+        data.map((playlist: Playlist) => ({
+          ...playlist,
+          preview_covers: (() => {
+            try {
+              const covers = JSON.parse(
+                playlist.preview_covers as unknown as string
+              ) as string[];
+
+              return covers.map(
+                (cover) =>
+                  `https://music-covers.sladhoc.workers.dev/${cover}`
+              );
+            } catch {
+              return [];
+            }
+          })(),
+        }))
+      );
+
       setSelectedPlaylist(null);
       setTracks([]);
       setQueue([]);
@@ -1015,22 +1038,6 @@ function finishPreview() {
           </section>
         )}
 
-        <section className="hero">
-          <div className="hero-label">
-            OttoMusic
-          </div>
-
-          <h2>
-            Toda tu música.
-            <br />
-            En un solo lugar.
-          </h2>
-
-          <p>
-            Busca, descubre y reproduce tu colección musical.
-          </p>
-        </section>
-
         
 <div className="section-heading">
   <h2>
@@ -1157,13 +1164,26 @@ function finishPreview() {
           key={playlist.id}
           className="track-row playlist-row"
         >
-          <div
-            className="track-number"
-            onClick={() => openPlaylist(playlist)}
-            style={{ cursor: "pointer" }}
-          >
-            ♫
-          </div>
+          
+    <div
+      className="playlist-cover-grid"
+      onClick={() => openPlaylist(playlist)}
+      style={{ cursor: "pointer" }}
+    >
+      {[0, 1, 2, 3].map((index) => (
+        <div className="playlist-cover-cell" key={index}>
+          {playlist.preview_covers?.[index] ? (
+            <img
+              src={playlist.preview_covers[index] as string}
+              alt=""
+            />
+          ) : (
+            <div className="playlist-cover-empty">♫</div>
+          )}
+        </div>
+      ))}
+    </div>
+
 
           <div
             className="track-info"
