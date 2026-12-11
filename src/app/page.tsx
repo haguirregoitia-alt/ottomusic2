@@ -548,6 +548,29 @@ async function createPlaylist() {
     }
 }  , [volume, isMuted]);
 
+  // Reproducir automáticamente la canción seleccionada
+useEffect(() => {
+  const audio = audioRef.current;
+
+  if (!audio || !currentTrack || previewTrack) return;
+
+  setPlaybackError("");
+  setCurrentTime(0);
+  setDuration(0);
+
+  audio.load();
+
+  audio.play()
+    .then(() => {
+      setIsPlaying(true);
+    })
+    .catch(() => {
+      setIsPlaying(false);
+      setPlaybackError("No se ha podido iniciar la reproducción.");
+    });
+
+}, [currentIndex]);
+
   function playTrack(index: number) {
     if (index < 0 || index >= tracks.length) return;
 
