@@ -215,12 +215,20 @@ button:disabled {
 
 .track-row {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 100px;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
   align-items: center;
   gap: 14px;
   padding: 13px 17px;
   border-bottom: 1px solid #24242e;
   transition: background 0.2s;
+}
+
+.track-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .track-row:last-child {
@@ -453,9 +461,9 @@ button:disabled {
 
   .track-row {
     display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) repeat(3, max-content);
+    grid-template-columns: 42px minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 14px;
+    gap: 10px;
     padding: 13px 17px;
     border-bottom: 1px solid #24242e;
     transition: background 0.2s;
@@ -485,5 +493,26 @@ button:disabled {
 
 .playlist-actions .play-button {
   min-width: 0;
+  white-space: nowrap;
+}
+
+/* Diseño de los resultados de búsqueda */
+.search-track-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+}
+
+.search-track-row .track-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+
+.search-track-row button {
   white-space: nowrap;
 }

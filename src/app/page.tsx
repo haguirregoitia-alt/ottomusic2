@@ -36,6 +36,7 @@ export default function Home() {
   const [authChecking, setAuthChecking] = useState(true);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
+  const [trackToAdd, setTrackToAdd] = useState<Track | null>(null);
   const [selectedPlaylist, setSelectedPlaylist] = useState<Playlist | null>(null);
   const [queue, setQueue] = useState<number[]>([]);
   const [search, setSearch] = useState("");
@@ -57,6 +58,15 @@ export default function Home() {
   const [showQueue, setShowQueue] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement>(null);
+  const previewAudioRef = useRef<HTMLAudioElement>(null);
+
+  const previousPlaybackRef = useRef<{
+    currentTime: number;
+    wasPlaying: boolean;
+  } | null>(null);
+
+  const [previewTrack, setPreviewTrack] = useState<Track | null>(null);
+
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Comprobar sesión antes de mostrar el dashboard
@@ -182,17 +192,15 @@ async function searchLibrary(query: string) {
   }
 }
 
-async function addTrackToPlaylist(track: Track) {
-  if (!selectedPlaylist) {
-    setError("Primero debes abrir una lista.");
-    return;
-  }
-
+async function addTrackToPlaylist(
+  track: Track,
+  playlist: Playlist
+) {
   try {
     setError("");
 
     const response = await fetch(
-      `/api/playlists/${selectedPlaylist.id}/tracks`,
+      `/api/playlists/${playlist.id}/tracks`,
       {
         method: "POST",
         credentials: "include",
@@ -211,10 +219,58 @@ async function addTrackToPlaylist(track: Track) {
       throw new Error(data.error || "No se pudo añadir la canción.");
     }
 
-    await openPlaylist(selectedPlaylist);
+    // Actualizamos el contador de canciones de las listas.
+    const playlistsResponse = await fetch("/api/playlists", {
+      method: "GET",
+      credentials: "include",
+    });
 
-    setSearch("");
-    setLibraryTracks([]);
+    if (playlistsResponse.ok) {
+      const playlistsData = await playlistsResponse.json();
+      setPlaylists(playlistsData);
+    }
+
+    // Si la lista elegida ya está abierta, actualizamos su contenido.
+    if (selectedPlaylist?.id === playlist.id) {
+      await openPlaylist(playlist);
+    }
+
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "No se pudo añadir la canción."
+    );
+  }
+}
+
+async function removeTrackFromPlaylist(track: Track) {
+  if (!selectedPlaylist) return;
+
+  const confirmed = window.confirm(
+    `¿Quieres eliminar "${track.title}" de esta lista?`
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setError("");
+
+    const response = await fetch(
+      `/api/playlists/${selectedPlaylist.id}/tracks/${track.id}`,
+      {
+        method: "DELETE",
+        credentials: "include",
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "No se pudo eliminar la canción.");
+    }
+
+    await openPlaylist(selectedPlaylist);
 
     const playlistsResponse = await fetch("/api/playlists", {
       method: "GET",
@@ -230,7 +286,7 @@ async function addTrackToPlaylist(track: Track) {
     setError(
       err instanceof Error
         ? err.message
-        : "No se pudo añadir la canción."
+        : "No se pudo eliminar la canción."
     );
   }
 }
@@ -442,6 +498,30 @@ async function createPlaylist() {
   }
 }
 
+  useEffect(() => {
+    const audio = previewAudioRef.current;
+
+    if (!audio) return;
+
+    if (!previewTrack) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      return;
+    }
+
+    audio.src = `https://stream.kilored.es/${encodeURIComponent(previewTrack.file_key)}`;
+    audio.load();
+
+    audio.play().catch(() => {
+      finishPreview();
+    });
+
+    return () => {
+      audio.pause();
+    };
+  }, [previewTrack]);
+
   // Aplicar volumen
   useEffect(() => {
     const audio = audioRef.current;
@@ -454,18 +534,19 @@ async function createPlaylist() {
 
   // Cambiar canción
   useEffect(() => {
-    const audio = audioRef.current;
+    const mainAudio = audioRef.current;
+    const previewAudio = previewAudioRef.current;
 
-    if (!audio || !currentTrack) return;
+    if (mainAudio) {
+      mainAudio.volume = volume;
+      mainAudio.muted = isMuted;
+    }
 
-    setPlaybackError("");
-    audio.load();
-
-    audio.play()
-      .then(() => setIsPlaying(true))
-      .catch(() => setIsPlaying(false));
-
-  }, [currentIndex]);
+    if (previewAudio) {
+      previewAudio.volume = volume;
+      previewAudio.muted = isMuted;
+    }
+}  , [volume, isMuted]);
 
   function playTrack(index: number) {
     if (index < 0 || index >= tracks.length) return;
@@ -485,11 +566,13 @@ async function createPlaylist() {
   }
 
   async function togglePlayback() {
-    const audio = audioRef.current;
+    const audio = previewTrack
+      ? previewAudioRef.current
+      : audioRef.current;
 
     if (!audio) return;
 
-    if (!currentTrack) {
+    if (!previewTrack && !currentTrack) {
       if (tracks.length > 0) {
         playTrack(0);
       }
@@ -510,6 +593,49 @@ async function createPlaylist() {
       setIsPlaying(false);
     }
   }
+
+  function previewTrackFromSearch(track: Track) {
+  const mainAudio = audioRef.current;
+
+  if (!mainAudio) return;
+
+  // Guardamos la posición y el estado del reproductor actual.
+  previousPlaybackRef.current = {
+    currentTime: mainAudio.currentTime,
+    wasPlaying: !mainAudio.paused,
+  };
+
+  // Pausamos la reproducción principal.
+  mainAudio.pause();
+  setIsPlaying(false);
+
+  // Iniciamos la preescucha.
+  setPreviewTrack(track);
+}
+
+function finishPreview() {
+  const mainAudio = audioRef.current;
+  const previous = previousPlaybackRef.current;
+
+  setPreviewTrack(null);
+  previousPlaybackRef.current = null;
+
+  if (!mainAudio || !previous) return;
+
+  // Restauramos la posición y duración de la canción anterior.
+  mainAudio.currentTime = previous.currentTime;
+  setCurrentTime(previous.currentTime);
+  setDuration(mainAudio.duration || 0);
+
+  // Reanudamos solo si estaba reproduciéndose antes.
+  if (previous.wasPlaying) {
+    mainAudio.play()
+      .then(() => setIsPlaying(true))
+      .catch(() => setIsPlaying(false));
+  } else {
+    setIsPlaying(false);
+  }
+}
 
   // Elegir una canción aleatoria
   function playRandomTrack() {
@@ -535,12 +661,20 @@ async function createPlaylist() {
 
   // Siguiente canción manual
   function nextTrack() {
-    if (queue.length === 0) return;
+    if (previewTrack) {
+      const previewAudio = previewAudioRef.current;
 
-    if (shuffle) {
-      playRandomTrack();
-      return;
+      if (previewAudio) {
+        previewAudio.pause();
+        previewAudio.removeAttribute("src");
+        previewAudio.load();
+      }
+
+      setPreviewTrack(null);
+      previousPlaybackRef.current = null;
     }
+
+    if (queue.length === 0) return;
 
     const nextPosition = currentQueuePosition < 0
       ? 0
@@ -551,12 +685,26 @@ async function createPlaylist() {
 
   // Canción anterior
   function previousTrack() {
+    if (previewTrack) {
+      const previewAudio = previewAudioRef.current;
+
+      if (previewAudio) {
+        previewAudio.pause();
+        previewAudio.removeAttribute("src");
+        previewAudio.load();
+      }
+
+      setPreviewTrack(null);
+      previousPlaybackRef.current = null;
+    }
+
     if (queue.length === 0) return;
 
     const audio = audioRef.current;
 
     if (audio && audio.currentTime > 3) {
       audio.currentTime = 0;
+      setCurrentTime(0);
       return;
     }
 
@@ -626,7 +774,10 @@ async function createPlaylist() {
   }
 
   function handleSeek(value: string) {
-    const audio = audioRef.current;
+    const audio = previewTrack
+      ? previewAudioRef.current
+      : audioRef.current;
+
     const time = Number(value);
 
     if (!audio) return;
@@ -751,20 +902,64 @@ async function createPlaylist() {
             ) : (
               <div className="track-list">
                 {libraryTracks.map((track) => (
-                  <div className="track-row" key={track.id}>
+                  <div className="track-row search-track-row" key={track.id}>
                     <div className="track-info">
                       <strong>{track.title}</strong>
                       <span>{track.artist}</span>
                     </div>
 
                     <button
-                      onClick={() => addTrackToPlaylist(track)}
-                      disabled={!selectedPlaylist}
+                      onClick={() => previewTrackFromSearch(track)}
+                    >
+                      Escuchar
+                    </button>
+
+                    <button
+                      onClick={() => setTrackToAdd(track)}
                     >
                       Añadir
                     </button>
                   </div>
                 ))}
+              </div>
+            )}
+
+            {trackToAdd && (
+              <div className="playlist-selector">
+                <h3>Añadir canción a una lista</h3>
+
+                <p>
+                  Elige dónde quieres añadir:
+                  <strong> {trackToAdd.title}</strong>
+                </p>
+
+                {playlists.length === 0 ? (
+                  <p>Primero debes crear una lista de reproducción.</p>
+                ) : (
+                  <div className="track-list">
+                    {playlists.map((playlist) => (
+                      <div className="track-row" key={playlist.id}>
+                        <div className="track-info">
+                          <strong>{playlist.name}</strong>
+                          <span>{playlist.track_count} canciones</span>
+                        </div>
+
+                        <button
+                          onClick={() => {
+                            addTrackToPlaylist(trackToAdd, playlist);
+                            setTrackToAdd(null);
+                          }}
+                        >
+                          Seleccionar
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <button onClick={() => setTrackToAdd(null)}>
+                  Cancelar
+                </button>
               </div>
             )}
           </section>
@@ -993,7 +1188,7 @@ async function createPlaylist() {
           <div
             key={track.id}
             className={`track-row ${active ? "is-playing" : ""}`}
-          >
+      >
             <div className="track-number">
               {active && isPlaying ? "♫" : track.id}
             </div>
@@ -1007,18 +1202,27 @@ async function createPlaylist() {
               </div>
             </div>
 
-            <button
-              className="play-button"
-              onClick={() => {
-                if (active) {
-                  togglePlayback();
-                } else {
-                  playTrack(originalIndex);
-                }
-              }}
-            >
-              {active && isPlaying ? "Pausar" : "▶ Reproducir"}
-            </button>
+            <div className="track-actions">
+              <button
+                className="play-button"
+                onClick={() => {
+                  if (active) {
+                    togglePlayback();
+                  } else {
+                    playTrack(originalIndex);
+                  }
+                }}
+              >
+                {active && isPlaying ? "Pausar" : "▶ Reproducir"}
+              </button>
+
+              <button
+                className="play-button"
+                onClick={() => removeTrackFromPlaylist(track)}
+              >
+                Eliminar
+              </button>
+            </div>
           </div>
         );
       })}
@@ -1129,6 +1333,20 @@ async function createPlaylist() {
         }}
       />
 
+      <audio
+        ref={previewAudioRef}
+        preload="none"
+        onLoadedMetadata={(event) => {
+          setDuration(event.currentTarget.duration || 0);
+        }}
+        onTimeUpdate={(event) => {
+          setCurrentTime(event.currentTarget.currentTime);
+        }}
+        onPlay={() => setIsPlaying(true)}
+        onEnded={finishPreview}
+        onError={finishPreview}
+      />
+
       <footer className="player-bar">
 
         <div className="player-track">
@@ -1236,7 +1454,7 @@ async function createPlaylist() {
             step="1"
             value={Math.min(currentTime, duration || 0)}
             onChange={(event) => handleSeek(event.target.value)}
-            disabled={!currentTrack || !duration}
+            disabled={(!currentTrack && !previewTrack) || !duration}
             aria-label="Posición de reproducción"
           />
 
