@@ -828,6 +828,33 @@ function finishPreview() {
   return (
     <main className="app-shell">
 
+      <div className="mobile-nav">
+  <button onClick={() => setSearch("")}>
+    <span>⌂</span>
+    <small>Inicio</small>
+  </button>
+
+  <button onClick={() => searchRef.current?.focus()}>
+    <span>⌕</span>
+    <small>Buscar</small>
+  </button>
+
+  <button onClick={() => setSearch("")}>
+    <span>♫</span>
+    <small>Canciones</small>
+  </button>
+
+  <button onClick={() => setShowQueue(!showQueue)}>
+    <span>☷</span>
+    <small>Cola</small>
+  </button>
+
+  <button onClick={() => window.location.href = "/familia"}>
+    <span>♙</span>
+    <small>Familia</small>
+  </button>
+</div>
+
       <aside className="sidebar">
         <div className="brand">
           Otto<span>Music</span>
@@ -1064,13 +1091,7 @@ function finishPreview() {
 )}
 
 {!loading && !error && showQueue && (
-  <div style={{
-    display: "flex",
-    flexDirection: "column",
-    gap: "10px",
-    marginBottom: "30px"
-  }}>
-    {queueTracks.map((track, index) => {
+  queueTracks.map((track, index) => {
       const active = currentTrack?.id === track.id;
 
       return (
@@ -1119,8 +1140,7 @@ function finishPreview() {
           </div>
         </div>
       );
-    })}
-  </div>
+    })
 )}
 
 {!loading && !error && !showQueue && !selectedPlaylist && (
@@ -1491,31 +1511,11 @@ function finishPreview() {
           gap: "8px",
           minWidth: "110px"
         }}>
-          <button
-            className="control-button"
-            onClick={toggleMute}
-            title={isMuted ? "Activar sonido" : "Silenciar"}
-          >
-            {isMuted || volume === 0 ? "🔇" : "🔊"}
-          </button>
 
-          <input
-            type="range"
-            min="0"
-            max="1"
-            step="0.05"
-            value={volume}
-            onChange={(event) => {
-              setVolume(Number(event.target.value));
-              setIsMuted(false);
-            }}
-            aria-label="Volumen"
-            style={{ width: "85px", accentColor: "#65d6a5" }}
-          />
         </div>
 
         <button
-          className="control-button"
+          className="control-button player-queue-button"
           onClick={() => setShowQueue(!showQueue)}
           title="Mostrar cola de reproducción"
           style={{

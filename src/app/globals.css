@@ -516,3 +516,239 @@ button:disabled {
 .search-track-row button {
   white-space: nowrap;
 }
+
+/* Navegación inferior exclusiva para móviles */
+.mobile-nav {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .sidebar {
+    display: none;
+  }
+
+  .mobile-nav {
+    position: fixed;
+    z-index: 30;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    min-height: calc(66px + env(safe-area-inset-bottom));
+    padding: 8px 4px env(safe-area-inset-bottom);
+    background: #121219;
+    border-top: 1px solid #30303c;
+  }
+
+  .mobile-nav button {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 5px 2px;
+    color: #a1a1aa;
+    background: transparent;
+    border: 0;
+    font-size: 21px;
+  }
+
+  .mobile-nav button small {
+    font-size: 10px;
+  }
+
+  .mobile-nav button:active {
+    color: var(--accent);
+  }
+}
+
+/* Reproductor adaptado a smartphones */
+@media (max-width: 600px) {
+  .app-shell {
+    padding: 12px 12px calc(190px + env(safe-area-inset-bottom));
+  }
+
+  .main-content {
+    margin-left: 0;
+    padding: 6px 0;
+    min-width: 0;
+  }
+
+  .player-bar {
+    right: 8px;
+    bottom: calc(70px + env(safe-area-inset-bottom));
+    left: 8px;
+    min-height: 90px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+  }
+
+  .player-track {
+    min-width: 0;
+  }
+
+  .player-track strong {
+    max-width: 100%;
+    font-size: 12px;
+  }
+
+  .player-track span {
+    font-size: 10px;
+  }
+
+  .player-controls {
+    gap: 8px;
+  }
+
+  .control-button {
+    font-size: 16px;
+    padding: 4px;
+  }
+
+  .main-play-button {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .progress-area {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 6px;
+  }
+
+  .player-bar > button {
+    display: none;
+  }
+}
+
+/* Ajustes de contenido para smartphones */
+@media (max-width: 600px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  .top-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+
+  .page-title {
+    font-size: 30px;
+  }
+
+  .search-box {
+    width: 100%;
+  }
+
+  .hero {
+    padding: 22px;
+    margin-bottom: 25px;
+  }
+
+  .hero h2 {
+    font-size: 27px;
+  }
+
+  .section-heading {
+    flex-wrap: wrap;
+    margin: 24px 0 14px;
+  }
+
+  .section-heading h2 {
+    font-size: 19px;
+  }
+
+  .track-row,
+  .playlist-row {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .track-actions,
+  .playlist-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .search-track-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .search-track-row .track-info {
+    grid-column: 1 / -1;
+  }
+
+  .search-track-row button {
+    width: 100%;
+    padding: 10px 6px;
+    font-size: 11px;
+  }
+
+  .play-button {
+    min-width: 0;
+    padding: 9px 10px;
+  }
+
+  .track-name {
+    font-size: 13px;
+  }
+
+  .empty-state {
+    padding: 35px 15px;
+  }
+}
+
+/* Compactar reproductor en smartphones */
+@media (max-width: 600px) {
+
+  .player-queue-button {
+    display: none !important;
+  }
+
+  .player-bar {
+    min-height: 82px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    row-gap: 5px;
+    padding: 8px 12px;
+  }
+
+  .player-controls {
+    gap: 6px;
+  }
+
+  .control-button {
+    font-size: 15px;
+    padding: 3px;
+  }
+
+  .main-play-button {
+    width: 34px;
+    height: 34px;
+  }
+
+  .progress-area {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media screen and (max-width: 600px) {
+  .player-bar .player-volume {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
