@@ -62,6 +62,7 @@ export default function Home() {
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const previewAudioRef = useRef<HTMLAudioElement>(null);
+  const radioLoadingRef = useRef(false);
 
   const previousPlaybackRef = useRef<{
     currentTime: number;
@@ -212,6 +213,109 @@ async function searchLibrary(query: string) {
     );
   } finally {
     setLoading(false);
+  }
+}
+
+async function loadRadioRecommendations(
+  artist: string,
+  excludedIds: number[]
+): Promise<Track[]> {
+  const normalizedArtist = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toLowerCase();
+
+  const targetArtist = normalizedArtist(artist);
+
+  if (!targetArtist) return [];
+
+  try {
+    const params = new URLSearchParams({
+      search: artist,
+      limit: "50",
+      offset: "0",
+    });
+
+    const response = await fetch(
+      `/api/tracks?${params.toString()}`,
+      {
+        method: "GET",
+        credentials: "include",
+      }
+    );
+
+    if (!response.ok) return [];
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.tracks)) return [];
+
+    const excluded = new Set(excludedIds);
+
+    const candidates: Track[] = data.tracks.filter(
+      (track: Track) =>
+        normalizedArtist(track.artist) === targetArtist &&
+        !excluded.has(track.id)
+    );
+
+    // Mezclar las canciones para no seguir siempre el mismo orden.
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [candidates[i], candidates[j]] = [
+        candidates[j],
+        candidates[i],
+      ];
+    }
+
+    return candidates.slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+async function startSmartRadio(): Promise<boolean> {
+  if (radioLoadingRef.current || !currentTrack) {
+    return false;
+  }
+
+  radioLoadingRef.current = true;
+
+  try {
+    const recommendations = await loadRadioRecommendations(
+      currentTrack.artist,
+      queue
+    );
+
+    console.log("[RADIO] Artista actual:", currentTrack.artist);
+    console.log("[RADIO] Canciones en cola:", queue.length);
+    console.log("[RADIO] Recomendaciones encontradas:", recommendations);
+    console.log("[RADIO] Canción actual:", currentTrack);
+    console.log("[RADIO] IDs de la cola:", queue);
+    console.log("[RADIO] Índice actual:", currentIndex);
+
+    if (recommendations.length === 0) {
+      return false;
+    }
+
+    const nextIndex = tracks.length;
+
+    setTracks((previous) => [
+      ...previous,
+      ...recommendations,
+    ]);
+
+    setQueue((previous) => [
+      ...previous,
+      ...recommendations.map((track) => track.id),
+    ]);
+
+    setCurrentIndex(nextIndex);
+
+    return true;
+  } finally {
+    radioLoadingRef.current = false;
   }
 }
 
@@ -592,7 +696,7 @@ useEffect(() => {
       setPlaybackError("No se ha podido iniciar la reproducción.");
     });
 
-}, [currentIndex]);
+}, [currentIndex, currentTrack?.id]);
 
   function playTrack(index: number) {
     if (index < 0 || index >= tracks.length) return;
@@ -640,23 +744,27 @@ useEffect(() => {
     }
   }
 
-  function previewTrackFromSearch(track: Track) {
-  const mainAudio = audioRef.current;
+function playTrackFromSearch(track: Track) {
+  const previewAudio = previewAudioRef.current;
 
-  if (!mainAudio) return;
+  if (previewAudio) {
+    previewAudio.pause();
+    previewAudio.removeAttribute("src");
+    previewAudio.load();
+  }
 
-  // Guardamos la posición y el estado del reproductor actual.
-  previousPlaybackRef.current = {
-    currentTime: mainAudio.currentTime,
-    wasPlaying: !mainAudio.paused,
-  };
+  setPreviewTrack(null);
+  previousPlaybackRef.current = null;
 
-  // Pausamos la reproducción principal.
-  mainAudio.pause();
-  setIsPlaying(false);
+  // Iniciamos una sesión de reproducción independiente.
+  setTracks([track]);
+  setQueue([track.id]);
+  setSelectedPlaylist(null);
 
-  // Iniciamos la preescucha.
-  setPreviewTrack(track);
+  setCurrentIndex(0);
+  setCurrentTime(0);
+  setDuration(0);
+  setPlaybackError("");
 }
 
 function finishPreview() {
@@ -762,37 +870,48 @@ function finishPreview() {
   }
 
   // Al terminar una canción
-  function handleEnded() {
-    if (repeatMode === "one") {
-      const audio = audioRef.current;
+  async function handleEnded() {
+      console.log("[RADIO] Se ha ejecutado handleEnded")
+  if (repeatMode === "one") {
+    const audio = audioRef.current;
 
-      if (audio) {
-        audio.currentTime = 0;
-        audio.play().catch(() => setIsPlaying(false));
-      }
-
-      return;
+    if (audio) {
+      audio.currentTime = 0;
+      audio.play().catch(() => setIsPlaying(false));
     }
 
-    if (shuffle) {
+    return;
+  }
+
+  if (shuffle) {
+    const available = queue.filter(
+      (id) => id !== currentTrack?.id
+    );
+
+    if (available.length > 0) {
       playRandomTrack();
       return;
     }
+  }
 
-    const nextPosition = currentQueuePosition + 1;
+  const nextPosition = currentQueuePosition + 1;
 
-    if (nextPosition < queue.length) {
-      playTrackById(queue[nextPosition]);
-      return;
-    }
+  if (nextPosition < queue.length) {
+    playTrackById(queue[nextPosition]);
+    return;
+  }
 
-    if (repeatMode === "all" && queue.length > 0) {
-      playTrackById(queue[0]);
-      return;
-    }
+  if (repeatMode === "all" && queue.length > 0) {
+    playTrackById(queue[0]);
+    return;
+  }
 
+  const started = await startSmartRadio();
+
+  if (!started) {
     setIsPlaying(false);
   }
+}
 
   // Cambiar modo de repetición
   function changeRepeatMode() {
@@ -982,7 +1101,7 @@ function finishPreview() {
                     </div>
 
                     <button
-                      onClick={() => previewTrackFromSearch(track)}
+                      onClick={() => playTrackFromSearch(track)}
                     >
                       Escuchar
                     </button>
