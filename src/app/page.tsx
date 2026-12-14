@@ -9,6 +9,7 @@ type Track = {
   title: string;
   artist: string;
   album?: string | null;
+  cover?: string | null;
   file_key: string;
 };
 
@@ -1213,6 +1214,14 @@ function finishPreview() {
           <div className="track-number">
             {active && isPlaying ? "♫" : index + 1}
           </div>
+
+          {track.cover && (
+            <img
+              className="track-cover"
+              src={`https://music-covers.sladhoc.workers.dev/${track.cover}`}
+              alt=""
+             />
+           )}
 
           <div className="track-info">
             <div className="track-name">{track.title}</div>

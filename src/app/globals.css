@@ -231,6 +231,14 @@ button:disabled {
   flex-wrap: wrap;
 }
 
+.track-cover {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+}
+
 .track-row:last-child {
   border-bottom: 0;
 }
@@ -480,7 +488,7 @@ button:disabled {
 }
 
 .playlist-row {
-  grid-template-columns: 42px minmax(0, 1fr) auto;
+  grid-template-columns: 42px 48px minmax(0, 1fr) auto;
 }
 
 .playlist-actions {
