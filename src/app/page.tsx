@@ -220,57 +220,42 @@ async function loadRadioRecommendations(
   artist: string,
   excludedIds: number[]
 ): Promise<Track[]> {
-  const normalizedArtist = (value: string) =>
-    value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .trim()
-      .toLowerCase();
-
-  const targetArtist = normalizedArtist(artist);
-
-  if (!targetArtist) return [];
+  if (!artist.trim()) return [];
 
   try {
     const params = new URLSearchParams({
-      search: artist,
-      limit: "50",
-      offset: "0",
+      artist: artist.trim(),
+      exclude: excludedIds.join(","),
     });
 
     const response = await fetch(
-      `/api/tracks?${params.toString()}`,
+      `/api/radio/recommendations?${params.toString()}`,
       {
         method: "GET",
         credentials: "include",
       }
     );
 
-    if (!response.ok) return [];
+    if (!response.ok) {
+      console.error("[RADIO] Error API:", response.status);
+      return [];
+    }
 
     const data = await response.json();
 
-    if (!Array.isArray(data.tracks)) return [];
-
-    const excluded = new Set(excludedIds);
-
-    const candidates: Track[] = data.tracks.filter(
-      (track: Track) =>
-        normalizedArtist(track.artist) === targetArtist &&
-        !excluded.has(track.id)
-    );
-
-    // Mezclar las canciones para no seguir siempre el mismo orden.
-    for (let i = candidates.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [candidates[i], candidates[j]] = [
-        candidates[j],
-        candidates[i],
-      ];
+    if (!Array.isArray(data.tracks)) {
+      return [];
     }
 
-    return candidates.slice(0, 5);
-  } catch {
+    console.log(
+      "[RADIO] Recomendaciones recibidas:",
+      data.tracks
+    );
+
+    return data.tracks.slice(0, 5);
+
+  } catch (error) {
+    console.error("[RADIO] Error de conexión:", error);
     return [];
   }
 }
