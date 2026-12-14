@@ -1369,6 +1369,14 @@ function finishPreview() {
               {active && isPlaying ? "♫" : track.id}
             </div>
 
+            {track.cover && (
+              <img
+                className="track-cover"
+                src={`https://music-covers.sladhoc.workers.dev/${track.cover}`}
+                alt=""
+              />
+            )}
+
             <div className="track-info">
               <div className="track-name">{track.title}</div>
 
