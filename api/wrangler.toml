@@ -1,0 +1,16 @@
+name = "ottomusic-api"
+main = "index.js"
+compatibility_date = "2026-12-07"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ottomusic-db"
+database_id = "0945cb9d-c42b-4a4e-84a0-6f4c301d0e98"
+
+[[ratelimits]]
+name = "AUTH_LIMITER"
+namespace_id = "2026120901"
+
+[ratelimits.simple]
+limit = 10
+period = 60
