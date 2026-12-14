@@ -1,0 +1,17 @@
+﻿name = "music-sync"
+main = "index.js"
+compatibility_date = "2026-12-08"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ottomusic-db"
+database_id = "0945cb9d-c42b-4a4e-84a0-6f4c301d0e98"
+
+[[r2_buckets]]
+binding = "MUSIC_BUCKET"
+bucket_name = "musica"
+
+[[queues.consumers]]
+queue = "ottomusic-r2-events"
+max_batch_size = 10
+max_batch_timeout = 5
