@@ -488,7 +488,7 @@ button:disabled {
 }
 
 .playlist-row {
-  grid-template-columns: 42px 48px minmax(0, 1fr) auto;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
 }
 
 .playlist-actions {
