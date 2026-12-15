@@ -64,6 +64,7 @@ export default function Home() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const previewAudioRef = useRef<HTMLAudioElement>(null);
   const radioLoadingRef = useRef(false);
+  const smartRadioEnabledRef = useRef(false);
 
   const previousPlaybackRef = useRef<{
     currentTime: number;
@@ -292,10 +293,9 @@ async function startSmartRadio(): Promise<boolean> {
       ...recommendations,
     ]);
 
-    setQueue((previous) => [
-      ...previous,
-      ...recommendations.map((track) => track.id),
-    ]);
+    setQueue(
+      recommendations.map((track) => track.id)
+    );
 
     setCurrentIndex(nextIndex);
 
@@ -530,6 +530,8 @@ async function openPlaylist(playlist: Playlist) {
       throw new Error("La API no ha devuelto las canciones.");
     }
 
+    smartRadioEnabledRef.current = false;
+
     setTracks(data);
     setQueue(data.map((track: Track) => track.id));
     setCurrentIndex(-1);
@@ -743,6 +745,7 @@ function playTrackFromSearch(track: Track) {
   previousPlaybackRef.current = null;
 
   // Iniciamos una sesión de reproducción independiente.
+  smartRadioEnabledRef.current = true;
   setTracks([track]);
   setQueue([track.id]);
   setSelectedPlaylist(null);
@@ -892,7 +895,13 @@ function finishPreview() {
     return;
   }
 
+  if (!smartRadioEnabledRef.current) {
+    setIsPlaying(false);
+    return;
+  }
+
   const started = await startSmartRadio();
+  
 
   if (!started) {
     setIsPlaying(false);
