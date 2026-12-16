@@ -1280,6 +1280,18 @@ function finishPreview() {
           key={track.id}
           className={`track-row ${active ? "is-playing" : ""}`}
         >
+          {track.cover ? (
+            <img
+              className="track-cover"
+              src={`https://music-covers.sladhoc.workers.dev/${track.cover}`}
+              alt=""
+            />
+          ) : (
+            <div className="track-cover track-cover-placeholder">
+              ♫
+            </div>
+          )}
+          
           <div className="track-number">
             {active && isPlaying ? "♫" : index + 1}
           </div>
