@@ -708,23 +708,22 @@ button:disabled {
     white-space: normal;
   }
 
-  .queue-track-row {
+.track-row.queue-track-row {
   grid-template-columns: 30px 44px minmax(0, 1fr) auto;
 }
 
-.queue-track-row .track-info {
+.track-row.queue-track-row .track-info {
   min-width: 0;
   overflow: hidden;
 }
 
-.queue-track-row .track-name,
-.queue-track-row .track-artist {
+.track-row.queue-track-row .track-name,
+.track-row.queue-track-row .track-artist {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow-wrap: normal;
 }
-
   .track-actions,
   .playlist-actions {
     grid-column: 1 / -1;
