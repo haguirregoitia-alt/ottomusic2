@@ -469,12 +469,24 @@ button:disabled {
 
   .track-row {
     display: grid;
-    grid-template-columns: 42px minmax(0, 1fr) auto auto;
+    grid-template-columns: 42px 48px minmax(0, 1fr) max-content;
     align-items: center;
     gap: 10px;
     padding: 13px 17px;
     border-bottom: 1px solid #24242e;
     transition: background 0.2s;
+  }
+
+  .track-info {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .track-name,
+  .track-artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .play-button {
