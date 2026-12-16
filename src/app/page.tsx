@@ -65,6 +65,7 @@ export default function Home() {
   const previewAudioRef = useRef<HTMLAudioElement>(null);
   const radioLoadingRef = useRef(false);
   const smartRadioEnabledRef = useRef(false);
+  const shuffledPlayedRef = useRef<number[]>([]);
 
   const previousPlaybackRef = useRef<{
     currentTime: number;
@@ -292,6 +293,8 @@ async function startSmartRadio(): Promise<boolean> {
       ...previous,
       ...recommendations,
     ]);
+
+    shuffledPlayedRef.current = [];
 
     setQueue(
       recommendations.map((track) => track.id)
@@ -531,6 +534,7 @@ async function openPlaylist(playlist: Playlist) {
     }
 
     smartRadioEnabledRef.current = false;
+    shuffledPlayedRef.current = [];
 
     setTracks(data);
     setQueue(data.map((track: Track) => track.id));
@@ -782,25 +786,43 @@ function finishPreview() {
 
   // Elegir una canción aleatoria
   function playRandomTrack() {
-    const available = queue.filter((id) => id !== currentTrack?.id);
+  const played = shuffledPlayedRef.current;
 
-    if (available.length === 0) {
-      if (currentTrack) {
-        const audio = audioRef.current;
-        if (audio) {
-          audio.currentTime = 0;
-          audio.play().catch(() => setIsPlaying(false));
-        }
-      }
-      return;
-    }
+  // Canciones de la cola que todavía no se han reproducido
+  const available = queue.filter(
+    (id) =>
+      id !== currentTrack?.id &&
+      !played.includes(id)
+  );
 
-    const randomId = available[
-      Math.floor(Math.random() * available.length)
+  // Si todas se han reproducido, comenzamos una nueva ronda
+  if (available.length === 0) {
+    shuffledPlayedRef.current = currentTrack
+      ? [currentTrack.id]
+      : [];
+
+    const newRound = queue.filter(
+      (id) => id !== currentTrack?.id
+    );
+
+    if (newRound.length === 0) return;
+
+    const randomId = newRound[
+      Math.floor(Math.random() * newRound.length)
     ];
 
+    shuffledPlayedRef.current.push(randomId);
     playTrackById(randomId);
+    return;
   }
+
+  const randomId = available[
+    Math.floor(Math.random() * available.length)
+  ];
+
+  shuffledPlayedRef.current.push(randomId);
+  playTrackById(randomId);
+}
 
   // Siguiente canción manual
   function nextTrack() {
@@ -818,6 +840,11 @@ function finishPreview() {
     }
 
     if (queue.length === 0) return;
+
+    if (shuffle) {
+      playRandomTrack();
+      return;
+    }
 
     const nextPosition = currentQueuePosition < 0
       ? 0
@@ -872,15 +899,48 @@ function finishPreview() {
     return;
   }
 
-  if (shuffle) {
-    const available = queue.filter(
-      (id) => id !== currentTrack?.id
-    );
+    if (shuffle) {
+      if (
+        currentTrack &&
+        !shuffledPlayedRef.current.includes(currentTrack.id)
+      ) {
+        shuffledPlayedRef.current.push(currentTrack.id);
+      }
 
-    if (available.length > 0) {
-      playRandomTrack();
-      return;
-    }
+      const available = queue.filter(
+        (id) =>
+          id !== currentTrack?.id &&
+          !shuffledPlayedRef.current.includes(id)
+      );
+
+      if (available.length > 0) {
+        playRandomTrack();
+        return;
+      }
+
+      // Se han reproducido todas las canciones de la cola
+      if (repeatMode === "all" && queue.length > 0) {
+        shuffledPlayedRef.current = currentTrack
+          ? [currentTrack.id]
+          : [];
+
+        playRandomTrack();
+        return;
+      }
+
+      // Si es radio inteligente, solicitar otra tanda
+      if (smartRadioEnabledRef.current) {
+        const started = await startSmartRadio();
+
+        if (!started) {
+          setIsPlaying(false);
+        }
+
+        return;
+      }
+
+    setIsPlaying(false);
+    return;
   }
 
   const nextPosition = currentQueuePosition + 1;
@@ -1564,7 +1624,13 @@ function finishPreview() {
           <button
             type="button"
             className="control-button"
-            onClick={() => setShuffle((current) => !current)}
+            onClick={() => {
+              shuffledPlayedRef.current = currentTrack
+                ? [currentTrack.id]
+                : [];
+
+              setShuffle((current) => !current);
+            }}
             title={shuffle ? "Desactivar reproducción aleatoria" : "Activar reproducción aleatoria"}
             aria-label="Reproducción aleatoria"
             aria-pressed={shuffle}
