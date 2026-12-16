@@ -13,6 +13,16 @@ type Track = {
   file_key: string;
 };
 
+type Lyrics = {
+  trackName: string;
+  artistName: string;
+  albumName: string | null;
+  duration: number;
+  plainLyrics: string | null;
+  syncedLyrics: string | null;
+  hasWordSync: boolean;
+};
+
 
 type Playlist = {
   id: number;
@@ -35,6 +45,36 @@ function formatTime(seconds: number) {
   return `${minutes}:${String(remaining).padStart(2, "0")}`;
 }
 
+type LyricsLine = {
+  time: number;
+  text: string;
+};
+
+function parseSyncedLyrics(syncedLyrics: string): LyricsLine[] {
+  return syncedLyrics
+    .split("\n")
+    .map((line) => {
+      const match = line.match(/^\[(\d+):(\d{2})(?:\.(\d+))?\](.*)$/);
+
+      if (!match) return null;
+
+      const minutes = Number(match[1]);
+      const seconds = Number(match[2]);
+      const fraction = match[3] || "0";
+
+      const time =
+        minutes * 60 +
+        seconds +
+        Number(`0.${fraction}`);
+
+      return {
+        time,
+        text: match[4].trim()
+      };
+    })
+    .filter((line): line is LyricsLine => line !== null);
+}
+
 export default function Home() {
   const router = useRouter();
   const [authChecking, setAuthChecking] = useState(true);
@@ -46,6 +86,15 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [libraryTracks, setLibraryTracks] = useState<Track[]>([]);
   const [currentIndex, setCurrentIndex] = useState(-1);
+
+  const [showLyrics, setShowLyrics] = useState(false);
+  const [lyrics, setLyrics] = useState<Lyrics | null>(null);
+  const [lyricsLoading, setLyricsLoading] = useState(false);
+  const [lyricsError, setLyricsError] = useState("");
+
+  const [activeLyricsLine, setActiveLyricsLine] = useState(0);
+  const lyricsContainerRef = useRef<HTMLDivElement>(null);
+  const lyricsLineRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
@@ -101,8 +150,128 @@ useEffect(() => {
   checkSession();
 }, [router]);
 
+  
   const currentTrack =
     currentIndex >= 0 ? tracks[currentIndex] : null;
+
+  // Buscar las letras de la canción actual
+  useEffect(() => {
+    if (!currentTrack || duration <= 0) {
+      setLyrics(null);
+      setLyricsError("");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function loadLyrics() {
+      setLyricsLoading(true);
+      setLyrics(null);
+      setLyricsError("");
+
+      try {
+        const titleParts = currentTrack!.title.split(/\s+-\s+/);
+
+        const artistFromTitle =
+          titleParts.length > 1 ? titleParts[0].trim() : "";
+
+        const cleanTitle = (
+          titleParts.length > 1
+            ? titleParts.slice(1).join(" - ")
+            : currentTrack!.title
+        )
+          .replace(/\s*\(Audio Oficial\)$/i, "")
+          .trim();
+
+        const originalArtist = currentTrack!.artist
+          .replace(/\s+-\s+Topic$/i, "")
+          .trim();
+
+        const cleanArtist =
+          /Warner Music Spain Archivos/i.test(originalArtist)
+            ? artistFromTitle || originalArtist
+            : originalArtist;
+
+        const params = new URLSearchParams({
+          title: cleanTitle,
+          artist: cleanArtist,
+          duration: String(Math.round(duration))
+        });
+
+        const response = await fetch(
+          `/api/lyrics?${params.toString()}`,
+          {
+            credentials: "include",
+            signal: controller.signal
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.error || "No se han encontrado letras."
+          );
+        }
+
+        setLyrics(data);
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") {
+          return;
+        }
+
+        setLyricsError(
+          error instanceof Error
+            ? error.message
+            : "Error buscando las letras."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setLyricsLoading(false);
+        }
+      }
+    }
+
+    loadLyrics();
+
+    return () => controller.abort();
+  }, [currentTrack?.id, duration]);
+
+  // Calcular la línea correspondiente al momento de reproducción
+  useEffect(() => {
+    if (!lyrics?.syncedLyrics) {
+      setActiveLyricsLine(0);
+      return;
+    }
+
+    const lines = parseSyncedLyrics(lyrics.syncedLyrics);
+
+    let activeIndex = 0;
+
+    for (let i = 0; i < lines.length; i++) {
+      if (currentTime + 1.5 >= lines[i].time) {
+        activeIndex = i;
+      } else {
+        break;
+      }
+    }
+
+    setActiveLyricsLine(activeIndex);
+  }, [lyrics, currentTime]);
+
+  // Desplazar automáticamente la línea activa
+  useEffect(() => {
+    if (!showLyrics) return;
+
+    const activeLine = lyricsLineRefs.current[activeLyricsLine];
+
+    if (activeLine) {
+      activeLine.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+    }
+  }, [activeLyricsLine, showLyrics]);
 
   const currentQueuePosition = currentTrack
     ? queue.indexOf(currentTrack.id)
@@ -1753,8 +1922,152 @@ function finishPreview() {
           ☷
         </button>
 
+              <button
+        type="button"
+        className="control-button"
+        onClick={() => setShowLyrics(true)}
+        title="Mostrar letras"
+        aria-label="Mostrar letras"
+        disabled={!currentTrack}
+        style={{
+          color: showLyrics ? "#65d6a5" : "inherit",
+          opacity: currentTrack ? 1 : 0.4
+        }}
+      >
+        ♫
+      </button>
+
       </footer>
 
-    </main>
-  );
+      {showLyrics && (
+  <div
+    style={{
+      position: "fixed",
+      inset: 0,
+      zIndex: 10000,
+      background: "#09090d",
+      color: "white",
+      display: "flex",
+      flexDirection: "column",
+      padding: "24px",
+      overflow: "hidden"
+    }}
+  >
+    <div style={{
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      marginBottom: "24px"
+    }}>
+      <span style={{ fontSize: "18px", fontWeight: 700 }}>
+        Letras
+      </span>
+
+      <button
+        type="button"
+        onClick={() => setShowLyrics(false)}
+        className="control-button"
+        aria-label="Cerrar letras"
+        style={{ fontSize: "24px" }}
+      >
+        ✕
+      </button>
+    </div>
+
+    
+<div style={{
+  display: "flex",
+  alignItems: "center",
+  gap: "20px",
+  marginBottom: "24px"
+}}>
+  <div style={{ minWidth: 0 }}>
+    <div style={{
+      fontSize: "25px",
+      fontWeight: 800,
+      lineHeight: 1.2,
+      letterSpacing: "-0.5px",
+      color: "#ffffff"
+    }}>
+      {currentTrack?.title
+        ?.replace(/^[^-]+\s+-\s+/, "")
+        .replace(/\s*\(Audio Oficial\)$/i, "")}
+    </div>
+
+    <div style={{
+      color: "#d0c8d8",
+      fontSize: "16px",
+      marginTop: "9px",
+      fontWeight: 500
+    }}>
+      {currentTrack?.artist
+        ?.replace(/\s+-\s+Topic$/i, "")
+        .replace(
+          /Warner Music Spain Archivos/i,
+          currentTrack?.title.match(/^(.+?)\s+-\s+/)?.[1] || "Mari Trini"
+        )}
+    </div>
+  </div>
+</div>
+
+<div
+  ref={lyricsContainerRef}
+  style={{
+    flex: 1,
+    overflowY: "auto",
+    textAlign: "center",
+    padding: "20px 10px"
+  }}
+>
+  {lyricsLoading && (
+    <p style={{ color: "#aaa" }}>
+      Buscando letras...
+    </p>
+  )}
+
+  {!lyricsLoading && lyricsError && (
+    <p style={{ color: "#aaa", fontSize: "18px" }}>
+      {lyricsError}
+    </p>
+  )}
+
+  {!lyricsLoading && lyrics && (
+    lyrics.syncedLyrics
+      ? parseSyncedLyrics(lyrics.syncedLyrics).map((line, index) => (
+          <div
+            key={index}
+            ref={(element) => {
+              lyricsLineRefs.current[index] = element;
+            }}
+            style={{
+              fontSize: index === activeLyricsLine ? "25px" : "19px",
+              fontWeight: index === activeLyricsLine ? 700 : 400,
+              color: index === activeLyricsLine ? "#ffffff" : "#777",
+              opacity: index === activeLyricsLine ? 1 : 0.65,
+              margin: "22px 0",
+              transition: "all 0.3s ease"
+            }}
+          >
+            {line.text}
+          </div>
+        ))
+      : lyrics.plainLyrics?.split("\n").map((line, index) => (
+          <div
+            key={index}
+            style={{
+              fontSize: "19px",
+              color: "#ddd",
+              margin: "12px 0"
+            }}
+          >
+            {line || "\u00A0"}
+          </div>
+        ))
+  )}
+</div>
+</div>
+)}
+
+</main>
+);
 }
