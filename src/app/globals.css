@@ -796,12 +796,27 @@ button:disabled {
   }
 }
 
+
 @media screen and (max-width: 600px) {
+  .player-bar {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
   .player-bar .player-volume {
     display: none !important;
     visibility: hidden !important;
   }
+
+  .player-controls {
+    gap: 12px;
+  }
 }
+
 
 
 /* Mosaico de cuatro portadas por playlist */
