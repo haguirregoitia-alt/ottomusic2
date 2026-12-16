@@ -1278,7 +1278,7 @@ function finishPreview() {
       return (
         <div
           key={track.id}
-          className={`track-row ${active ? "is-playing" : ""}`}
+          className={`track-row queue-track-row ${active ? "is-playing" : ""}`}
         >
           {track.cover ? (
             <img
@@ -1444,7 +1444,7 @@ function finishPreview() {
         return (
           <div
             key={track.id}
-            className={`track-row ${active ? "is-playing" : ""}`}
+            className={`track-row queue-track-row ${active ? "is-playing" : ""}`}
       >
             <div className="track-number">
               {active && isPlaying ? "♫" : track.id}
