@@ -728,11 +728,21 @@ button:disabled {
     gap: 8px;
   }
 
-  .search-track-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
-    padding: 12px;
-  }
+  
+.search-track-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 12px;
+  padding: 12px;
+}
+
+.search-track-row > button {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  white-space: nowrap;
+}
+
 
   .search-track-row .track-info {
     grid-column: 1 / -1;
