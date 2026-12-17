@@ -733,7 +733,7 @@ button:disabled {
 .search-track-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 16px;
+  column-gap: 18px;
   row-gap: 12px;
   padding: 12px;
   width: 100%;
@@ -744,15 +744,30 @@ button:disabled {
   grid-column: 1 / -1;
 }
 
+
 .search-track-row > button {
   display: block;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
   margin: 0;
-  padding: 10px 4px;
+  padding: 11px 6px;
   white-space: nowrap;
+  text-align: center;
+  color: #e4e4ec;
+  background: #15151d;
+  border: 1px solid #494958;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
+
+.search-track-row > button:active {
+  background: #292638;
+  border-color: #a78bfa;
+}
+
 
 
 
