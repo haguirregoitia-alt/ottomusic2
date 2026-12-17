@@ -517,13 +517,22 @@ button:disabled {
 }
 
 /* Diseño de los resultados de búsqueda */
+
 .search-track-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
+  grid-template-columns: max-content max-content;
+  justify-content: start;
+  column-gap: 14px;
+  row-gap: 12px;
+  padding: 12px;
+  width: 100%;
+  box-sizing: border-box;
 }
+
+.search-track-row .track-info {
+  grid-column: 1 / -1;
+}
+
 
 .search-track-row .track-info {
   min-width: 0;
@@ -747,8 +756,8 @@ button:disabled {
 
 .search-track-row > button {
   display: block;
-  width: 100%;
-  min-width: 0;
+  width: auto;
+  min-width: 90px;
   box-sizing: border-box;
   margin: 0;
   padding: 11px 6px;
