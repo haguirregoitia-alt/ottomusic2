@@ -643,9 +643,6 @@ button:disabled {
     gap: 6px;
   }
 
-  .player-bar > button {
-    display: none;
-  }
 }
 
 /* Ajustes de contenido para smartphones */
@@ -798,7 +795,7 @@ button:disabled {
   .player-bar {
     left: 8px;
     right: 8px;
-    bottom: 8px;
+    bottom: calc(78px + env(safe-area-inset-bottom));
     grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 8px;
     padding: 10px 12px;
