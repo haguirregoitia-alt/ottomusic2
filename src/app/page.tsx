@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { saveOfflineTrack } from "@/lib/offline-storage";
 
 type Track = {
   id: number;
@@ -78,6 +79,9 @@ function parseSyncedLyrics(syncedLyrics: string): LyricsLine[] {
 export default function Home() {
   const router = useRouter();
   const [authChecking, setAuthChecking] = useState(true);
+  const [activeProfileId, setActiveProfileId] = useState<number | null>(null);
+  const [downloadingPlaylistId, setDownloadingPlaylistId] = useState<number | null>(null);
+  const [downloadProgress, setDownloadProgress] = useState(0);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [trackToAdd, setTrackToAdd] = useState<Track | null>(null);
@@ -137,11 +141,17 @@ useEffect(() => {
       const data = await response.json();
 
       if (!response.ok || !data.authenticated) {
-        router.replace("/login");
-        return;
-      }
+  router.replace("/login");
+  return;
+}
 
-      setAuthChecking(false);
+if (data.activeProfileId == null) {
+  router.replace("/seleccionar-perfil");
+  return;
+}
+
+setActiveProfileId(Number(data.activeProfileId));
+setAuthChecking(false);
     } catch {
       router.replace("/login");
     }
@@ -678,6 +688,96 @@ async function deletePlaylist(playlist: Playlist) {
   }
 }
 
+async function downloadPlaylist(playlist: Playlist) {
+  if (activeProfileId === null) {
+    window.alert("No se ha podido identificar el perfil activo.");
+    return;
+  }
+
+  if (downloadingPlaylistId !== null) {
+    return;
+  }
+
+  try {
+    setDownloadingPlaylistId(playlist.id);
+    setDownloadProgress(0);
+
+    // Obtener todas las canciones de la lista.
+    const response = await fetch(
+      `/api/playlists/${playlist.id}/tracks`,
+      {
+        method: "GET",
+        credentials: "include",
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("No se ha podido obtener el contenido de la lista.");
+    }
+
+    const playlistTracks: Track[] = await response.json();
+
+    if (!Array.isArray(playlistTracks)) {
+      throw new Error("La API no ha devuelto una lista válida de canciones.");
+    }
+
+    if (playlistTracks.length === 0) {
+      throw new Error("Esta lista no contiene canciones.");
+    }
+
+    // Descargar y guardar cada canción secuencialmente.
+    for (let i = 0; i < playlistTracks.length; i++) {
+      const track = playlistTracks[i];
+
+      const audioResponse = await fetch(
+        `https://stream.kilored.es/${encodeURIComponent(track.file_key)}`
+      );
+
+      if (!audioResponse.ok) {
+        throw new Error(
+          `No se ha podido descargar: ${track.title}`
+        );
+      }
+
+      const blob = await audioResponse.blob();
+
+      if (blob.size === 0) {
+        throw new Error(
+          `El archivo está vacío: ${track.title}`
+        );
+      }
+
+      await saveOfflineTrack({
+        profileId: activeProfileId,
+        trackId: track.id,
+        blob,
+        title: track.title,
+        artist: track.artist,
+        album: track.album,
+        savedAt: Date.now(),
+      });
+
+      setDownloadProgress(
+        Math.round(((i + 1) / playlistTracks.length) * 100)
+      );
+    }
+
+    window.alert(
+      `Lista "${playlist.name}" descargada correctamente.`
+    );
+
+  } catch (err) {
+    window.alert(
+      err instanceof Error
+        ? err.message
+        : "Ha ocurrido un error al descargar la lista."
+    );
+  } finally {
+    setDownloadingPlaylistId(null);
+    setDownloadProgress(0);
+  }
+}
+
 
 async function openPlaylist(playlist: Playlist) {
   try {
@@ -1194,7 +1294,7 @@ function finishPreview() {
   return (
     <main className="app-shell">
 
-      <div className="mobile-nav">
+<div className="mobile-nav">
   <button onClick={() => setSearch("")}>
     <span>⌂</span>
     <small>Inicio</small>
@@ -1584,6 +1684,15 @@ function finishPreview() {
               Eliminar
             </button>
           </div>
+          <button
+  className="play-button"
+  disabled={downloadingPlaylistId !== null}
+  onClick={() => downloadPlaylist(playlist)}
+>
+  {downloadingPlaylistId === playlist.id
+    ? `Descargando ${downloadProgress}%`
+    : "↓ Descargar"}
+</button>
         </div>
       ))}
     </div>
