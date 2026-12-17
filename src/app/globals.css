@@ -321,7 +321,7 @@ button:disabled {
   left: 22px;
   min-height: 82px;
   display: grid;
-  grid-template-columns: minmax(150px, 1fr) minmax(180px, 1.2fr) minmax(100px, 1fr);
+  grid-template-columns: minmax(120px, 1fr) minmax(220px, 1.2fr) auto auto auto;
   align-items: center;
   gap: 20px;
   padding: 14px 24px;
@@ -764,9 +764,6 @@ button:disabled {
 /* Compactar reproductor en smartphones */
 @media (max-width: 600px) {
 
-  .player-queue-button {
-    display: none !important;
-  }
 
   .player-bar {
     min-height: 82px;
@@ -802,7 +799,7 @@ button:disabled {
     left: 8px;
     right: 8px;
     bottom: 8px;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto auto;
     gap: 8px;
     padding: 10px 12px;
   }
@@ -813,10 +810,9 @@ button:disabled {
   }
 
   .player-controls {
-    gap: 12px;
+    gap: 8px;
   }
 }
-
 
 
 /* Mosaico de cuatro portadas por playlist */

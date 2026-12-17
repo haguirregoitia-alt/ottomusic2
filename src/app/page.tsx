@@ -1901,15 +1901,6 @@ function finishPreview() {
           <span>{formatTime(duration)}</span>
         </div>
 
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: "8px",
-          minWidth: "110px"
-        }}>
-
-        </div>
 
         <button
           className="control-button player-queue-button"
