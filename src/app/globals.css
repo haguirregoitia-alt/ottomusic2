@@ -729,19 +729,31 @@ button:disabled {
   }
 
   
+
 .search-track-row {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
   row-gap: 12px;
   padding: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.search-track-row .track-info {
+  grid-column: 1 / -1;
 }
 
 .search-track-row > button {
-  min-width: 0;
+  display: block;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   margin: 0;
+  padding: 10px 4px;
   white-space: nowrap;
 }
+
 
 
   .search-track-row .track-info {
