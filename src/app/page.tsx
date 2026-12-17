@@ -3,7 +3,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { saveOfflineTrack } from "@/lib/offline-storage";
+import {
+  saveOfflineTrack,
+  getOfflineTrack,
+  saveOfflinePlaylist,
+} from "@/lib/offline-storage";
 
 type Track = {
   id: number;
@@ -689,6 +693,7 @@ async function deletePlaylist(playlist: Playlist) {
 }
 
 
+
 async function downloadPlaylist(playlist: Playlist) {
   if (activeProfileId === null) {
     window.alert("No se ha podido identificar el perfil activo.");
@@ -706,7 +711,6 @@ async function downloadPlaylist(playlist: Playlist) {
     setDownloadingPlaylistId(playlist.id);
     setDownloadProgress(0);
 
-    // Obtener todas las canciones de la lista.
     const response = await fetch(
       `/api/playlists/${playlist.id}/tracks`,
       {
@@ -729,7 +733,8 @@ async function downloadPlaylist(playlist: Playlist) {
       throw new Error("Esta lista no contiene canciones.");
     }
 
-    // Descargar cada canción sin detenerse si alguna falla.
+    const downloadedTrackIds: number[] = [];
+
     for (let i = 0; i < playlistTracks.length; i++) {
       const track = playlistTracks[i];
 
@@ -758,19 +763,29 @@ async function downloadPlaylist(playlist: Playlist) {
           savedAt: Date.now(),
         });
 
+        downloadedTrackIds.push(track.id);
         downloaded++;
       } catch (err) {
         failed.push(track.title);
         console.warn(
-          `No se ha podido descargar "${track.title}". Se continuará con la siguiente canción.`,
+          `No se ha podido descargar "${track.title}".`,
           err
         );
       }
 
-      // El progreso avanza también cuando una canción falla.
       setDownloadProgress(
         Math.round(((i + 1) / playlistTracks.length) * 100)
       );
+    }
+
+    if (failed.length === 0 && downloaded === playlistTracks.length) {
+      await saveOfflinePlaylist({
+        profileId: activeProfileId,
+        playlistId: playlist.id,
+        name: playlist.name,
+        trackIds: downloadedTrackIds,
+        savedAt: Date.now(),
+      });
     }
 
     let message =
@@ -779,7 +794,10 @@ async function downloadPlaylist(playlist: Playlist) {
       `No descargadas: ${failed.length}`;
 
     if (failed.length > 0) {
-      message += "\n\nCanciones con errores:\n" + failed.join("\n");
+      message +=
+        "\n\nLa lista no se ha registrado como descarga completa." +
+        "\n\nCanciones con errores:\n" +
+        failed.join("\n");
     }
 
     window.alert(message);
@@ -795,6 +813,7 @@ async function downloadPlaylist(playlist: Playlist) {
     setDownloadProgress(0);
   }
 }
+
 
 
 
