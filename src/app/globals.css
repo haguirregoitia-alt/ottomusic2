@@ -785,10 +785,10 @@ button:disabled {
   }
 
   .search-track-row button {
-    width: 100%;
-    padding: 10px 6px;
-    font-size: 11px;
-  }
+  width: auto;
+  padding: 10px 12px;
+  font-size: 11px;
+}
 
   .play-button {
     min-width: 0;
