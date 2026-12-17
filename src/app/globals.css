@@ -700,9 +700,9 @@ button:disabled {
     padding: 12px;
   }
 
-    .track-row:not(.playlist-row) {
-    grid-template-columns: 30px 44px minmax(0, 1fr);
-  }
+  .track-row:not(.playlist-row):not(.search-track-row) {
+  grid-template-columns: 30px 44px minmax(0, 1fr);
+}
 
   .track-row:not(.playlist-row) .track-info {
     min-width: 0;
