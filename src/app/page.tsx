@@ -688,6 +688,7 @@ async function deletePlaylist(playlist: Playlist) {
   }
 }
 
+
 async function downloadPlaylist(playlist: Playlist) {
   if (activeProfileId === null) {
     window.alert("No se ha podido identificar el perfil activo.");
@@ -697,6 +698,9 @@ async function downloadPlaylist(playlist: Playlist) {
   if (downloadingPlaylistId !== null) {
     return;
   }
+
+  let downloaded = 0;
+  const failed: string[] = [];
 
   try {
     setDownloadingPlaylistId(playlist.id);
@@ -725,46 +729,60 @@ async function downloadPlaylist(playlist: Playlist) {
       throw new Error("Esta lista no contiene canciones.");
     }
 
-    // Descargar y guardar cada canción secuencialmente.
+    // Descargar cada canción sin detenerse si alguna falla.
     for (let i = 0; i < playlistTracks.length; i++) {
       const track = playlistTracks[i];
 
-      const audioResponse = await fetch(
-        `https://stream.kilored.es/${encodeURIComponent(track.file_key)}`
-      );
+      try {
+        const audioResponse = await fetch(
+          `https://stream.kilored.es/${encodeURIComponent(track.file_key)}`
+        );
 
-      if (!audioResponse.ok) {
-        throw new Error(
-          `No se ha podido descargar: ${track.title}`
+        if (!audioResponse.ok) {
+          throw new Error("Error HTTP");
+        }
+
+        const blob = await audioResponse.blob();
+
+        if (blob.size === 0) {
+          throw new Error("Archivo vacío");
+        }
+
+        await saveOfflineTrack({
+          profileId: activeProfileId,
+          trackId: track.id,
+          blob,
+          title: track.title,
+          artist: track.artist,
+          album: track.album,
+          savedAt: Date.now(),
+        });
+
+        downloaded++;
+      } catch (err) {
+        failed.push(track.title);
+        console.warn(
+          `No se ha podido descargar "${track.title}". Se continuará con la siguiente canción.`,
+          err
         );
       }
 
-      const blob = await audioResponse.blob();
-
-      if (blob.size === 0) {
-        throw new Error(
-          `El archivo está vacío: ${track.title}`
-        );
-      }
-
-      await saveOfflineTrack({
-        profileId: activeProfileId,
-        trackId: track.id,
-        blob,
-        title: track.title,
-        artist: track.artist,
-        album: track.album,
-        savedAt: Date.now(),
-      });
-
+      // El progreso avanza también cuando una canción falla.
       setDownloadProgress(
         Math.round(((i + 1) / playlistTracks.length) * 100)
       );
     }
 
-    window.alert(
-      `Lista "${playlist.name}" descargada correctamente.`
-    );
+    let message =
+      `Descarga de "${playlist.name}" finalizada.\n\n` +
+      `Descargadas correctamente: ${downloaded}\n` +
+      `No descargadas: ${failed.length}`;
+
+    if (failed.length > 0) {
+      message += "\n\nCanciones con errores:\n" + failed.join("\n");
+    }
+
+    window.alert(message);
 
   } catch (err) {
     window.alert(
@@ -777,6 +795,7 @@ async function downloadPlaylist(playlist: Playlist) {
     setDownloadProgress(0);
   }
 }
+
 
 
 async function openPlaylist(playlist: Playlist) {
