@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -140,7 +140,7 @@ const [showDownloads, setShowDownloads] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // Comprobar sesiÃƒÂ³n antes de mostrar el dashboard
+  // Comprobar sesión antes de mostrar el dashboard
 useEffect(() => {
   async function checkSession() {
     try {
@@ -191,7 +191,7 @@ useEffect(() => {
 
 async function removeOfflinePlaylist(playlist: OfflinePlaylist) {
   const confirmed = window.confirm(
-    `Ã‚Â¿Quieres eliminar la descarga de "${playlist.name}" de este dispositivo?`
+    `¿Quieres eliminar la descarga de "${playlist.name}" de este dispositivo?`
   );
 
   if (!confirmed || activeProfileId === null) {
@@ -234,7 +234,7 @@ async function removeOfflinePlaylist(playlist: OfflinePlaylist) {
       );
 
       if (!offlineTrack) {
-        throw new Error("La canciÃƒÂ³n no estÃƒÂ¡ disponible en el almacenamiento local.");
+        throw new Error("La canción no está disponible en el almacenamiento local.");
       }
 
       objectUrl = URL.createObjectURL(offlineTrack.blob);
@@ -248,7 +248,7 @@ async function removeOfflinePlaylist(playlist: OfflinePlaylist) {
       if (!cancelled) {
         setIsPlaying(false);
         setPlaybackError(
-          "No se ha podido recuperar esta canciÃƒÂ³n descargada. Elimina y vuelve a descargar la playlist."
+          "No se ha podido recuperar esta canción descargada. Elimina y vuelve a descargar la playlist."
         );
         console.error("Error al recuperar audio offline:", err);
       }
@@ -266,7 +266,7 @@ async function removeOfflinePlaylist(playlist: OfflinePlaylist) {
   };
 }, [offlinePlaylistMode, currentTrack?.id, activeProfileId]);
 
-  // Buscar las letras de la canciÃƒÂ³n actual
+  // Buscar las letras de la canción actual
   useEffect(() => {
     if (!currentTrack || duration <= 0) {
       setLyrics(null);
@@ -349,7 +349,7 @@ async function removeOfflinePlaylist(playlist: OfflinePlaylist) {
     return () => controller.abort();
   }, [currentTrack?.id, duration]);
 
-  // Calcular la lÃƒÂ­nea correspondiente al momento de reproducciÃƒÂ³n
+  // Calcular la línea correspondiente al momento de reproducción
   useEffect(() => {
     if (!lyrics?.syncedLyrics) {
       setActiveLyricsLine(0);
@@ -371,7 +371,7 @@ async function removeOfflinePlaylist(playlist: OfflinePlaylist) {
     setActiveLyricsLine(activeIndex);
   }, [lyrics, currentTime]);
 
-  // Desplazar automÃƒÂ¡ticamente la lÃƒÂ­nea activa
+  // Desplazar automáticamente la línea activa
   useEffect(() => {
     if (!showLyrics) return;
 
@@ -539,7 +539,7 @@ async function loadRadioRecommendations(
     return data.tracks.slice(0, 5);
 
   } catch (error) {
-    console.error("[RADIO] Error de conexiÃƒÂ³n:", error);
+    console.error("[RADIO] Error de conexión:", error);
     return [];
   }
 }
@@ -560,9 +560,9 @@ async function startSmartRadio(): Promise<boolean> {
     console.log("[RADIO] Artista actual:", currentTrack.artist);
     console.log("[RADIO] Canciones en cola:", queue.length);
     console.log("[RADIO] Recomendaciones encontradas:", recommendations);
-    console.log("[RADIO] CanciÃƒÂ³n actual:", currentTrack);
+    console.log("[RADIO] Canción actual:", currentTrack);
     console.log("[RADIO] IDs de la cola:", queue);
-    console.log("[RADIO] ÃƒÂndice actual:", currentIndex);
+    console.log("[RADIO] Índice actual:", currentIndex);
 
     if (recommendations.length === 0) {
       return false;
@@ -613,7 +613,7 @@ async function addTrackToPlaylist(
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "No se pudo aÃƒÂ±adir la canciÃƒÂ³n.");
+      throw new Error(data.error || "No se pudo añadir la canción.");
     }
 
     // Actualizamos el contador de canciones de las listas.
@@ -627,7 +627,7 @@ async function addTrackToPlaylist(
       setPlaylists(playlistsData);
     }
 
-    // Si la lista elegida ya estÃƒÂ¡ abierta, actualizamos su contenido.
+    // Si la lista elegida ya está abierta, actualizamos su contenido.
     if (selectedPlaylist?.id === playlist.id) {
       await openPlaylist(playlist);
     }
@@ -636,7 +636,7 @@ async function addTrackToPlaylist(
     setError(
       err instanceof Error
         ? err.message
-        : "No se pudo aÃƒÂ±adir la canciÃƒÂ³n."
+        : "No se pudo añadir la canción."
     );
   }
 }
@@ -645,7 +645,7 @@ async function removeTrackFromPlaylist(track: Track) {
   if (!selectedPlaylist) return;
 
   const confirmed = window.confirm(
-    `Ã‚Â¿Quieres eliminar "${track.title}" de esta lista?`
+    `¿Quieres eliminar "${track.title}" de esta lista?`
   );
 
   if (!confirmed) return;
@@ -664,7 +664,7 @@ async function removeTrackFromPlaylist(track: Track) {
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || "No se pudo eliminar la canciÃƒÂ³n.");
+      throw new Error(data.error || "No se pudo eliminar la canción.");
     }
 
     await openPlaylist(selectedPlaylist);
@@ -683,7 +683,7 @@ async function removeTrackFromPlaylist(track: Track) {
     setError(
       err instanceof Error
         ? err.message
-        : "No se pudo eliminar la canciÃƒÂ³n."
+        : "No se pudo eliminar la canción."
     );
   }
 }
@@ -750,7 +750,7 @@ async function renamePlaylist(playlist: Playlist) {
 
 async function deletePlaylist(playlist: Playlist) {
   const confirmed = window.confirm(
-    `Ã‚Â¿Seguro que quieres eliminar la lista "${playlist.name}"?`
+    `¿Seguro que quieres eliminar la lista "${playlist.name}"?`
   );
 
   if (!confirmed) return;
@@ -824,7 +824,7 @@ async function downloadPlaylist(playlist: Playlist) {
     const playlistTracks: Track[] = await response.json();
 
     if (!Array.isArray(playlistTracks)) {
-      throw new Error("La API no ha devuelto una lista vÃƒÂ¡lida de canciones.");
+      throw new Error("La API no ha devuelto una lista válida de canciones.");
     }
 
     if (playlistTracks.length === 0) {
@@ -848,7 +848,7 @@ async function downloadPlaylist(playlist: Playlist) {
         const blob = await audioResponse.blob();
 
         if (blob.size === 0) {
-          throw new Error("Archivo vacÃƒÂ­o");
+          throw new Error("Archivo vacío");
         }
 
         await saveOfflineTrack({
@@ -936,7 +936,7 @@ async function openPlaylist(playlist: Playlist) {
 
     if (offlinePlaylist) {
       if (activeProfileId === null || offlinePlaylist.trackIds.length === 0) {
-        throw new Error("La descarga de esta lista no es vÃƒÂ¡lida.");
+        throw new Error("La descarga de esta lista no es válida.");
       }
 
       const savedTracks = await Promise.all(
@@ -947,7 +947,7 @@ async function openPlaylist(playlist: Playlist) {
 
       if (savedTracks.some((track) => track === null)) {
         throw new Error(
-          "La descarga estÃƒÂ¡ incompleta o daÃƒÂ±ada. Elimina la descarga y vuelve a descargar la playlist."
+          "La descarga está incompleta o dañada. Elimina la descarga y vuelve a descargar la playlist."
         );
       }
 
@@ -1004,7 +1004,7 @@ async function openPlaylist(playlist: Playlist) {
 }
 
 async function createPlaylist() {
-  const name = window.prompt("Ã‚Â¿QuÃƒÂ© nombre quieres poner a la nueva lista?");
+  const name = window.prompt("¿Qué nombre quieres poner a la nueva lista?");
 
   if (!name || !name.trim()) {
     return;
@@ -1046,7 +1046,7 @@ async function createPlaylist() {
       const errorText = await playlistsResponse.text();
 
       throw new Error(
-        `La lista se creÃƒÂ³, pero fallÃƒÂ³ la actualizaciÃƒÂ³n. HTTP ${playlistsResponse.status}: ${errorText}`
+        `La lista se creó, pero falló la actualización. HTTP ${playlistsResponse.status}: ${errorText}`
       );
     }  
 
@@ -1102,7 +1102,7 @@ async function createPlaylist() {
     audio.muted = isMuted;
   }, [volume, isMuted]);
 
-  // Cambiar canciÃƒÂ³n
+  // Cambiar canción
   useEffect(() => {
     const mainAudio = audioRef.current;
     const previewAudio = previewAudioRef.current;
@@ -1118,7 +1118,7 @@ async function createPlaylist() {
     }
 }  , [volume, isMuted]);
 
-  // Reproducir automÃƒÂ¡ticamente la canciÃƒÂ³n seleccionada
+  // Reproducir automáticamente la canción seleccionada
 useEffect(() => {
   const audio = audioRef.current;
 
@@ -1136,7 +1136,7 @@ useEffect(() => {
     })
     .catch(() => {
       setIsPlaying(false);
-      setPlaybackError("No se ha podido iniciar la reproducciÃƒÂ³n.");
+      setPlaybackError("No se ha podido iniciar la reproducción.");
     });
 
 }, [currentIndex, currentTrack?.id]);
@@ -1182,7 +1182,7 @@ function playTrackById(id: number, preserveOffline = false) {
   }
 
   if (offlinePlaylistMode && !previewTrack && !offlineAudioUrl) {
-    setPlaybackError("Esperando a que se cargue la canciÃƒÂ³n descargada. IntÃƒÂ©ntalo de nuevo en un momento.");
+    setPlaybackError("Esperando a que se cargue la canción descargada. Inténtalo de nuevo en un momento.");
     return;
   }
 
@@ -1193,7 +1193,7 @@ function playTrackById(id: number, preserveOffline = false) {
       setPlaybackError("");
     } catch {
       setIsPlaying(false);
-      setPlaybackError("No se ha podido iniciar la reproducciÃƒÂ³n.");
+      setPlaybackError("No se ha podido iniciar la reproducción.");
     }
   } else {
     audio.pause();
@@ -1213,7 +1213,7 @@ function playTrackFromSearch(track: Track) {
   setPreviewTrack(null);
   previousPlaybackRef.current = null;
 
-  // Iniciamos una sesiÃƒÂ³n de reproducciÃƒÂ³n independiente.
+  // Iniciamos una sesión de reproducción independiente.
   smartRadioEnabledRef.current = true;
   setTracks([track]);
   setQueue([track.id]);
@@ -1234,12 +1234,12 @@ function finishPreview() {
 
   if (!mainAudio || !previous) return;
 
-  // Restauramos la posiciÃƒÂ³n y duraciÃƒÂ³n de la canciÃƒÂ³n anterior.
+  // Restauramos la posición y duración de la canción anterior.
   mainAudio.currentTime = previous.currentTime;
   setCurrentTime(previous.currentTime);
   setDuration(mainAudio.duration || 0);
 
-  // Reanudamos solo si estaba reproduciÃƒÂ©ndose antes.
+  // Reanudamos solo si estaba reproduciéndose antes.
   if (previous.wasPlaying) {
     mainAudio.play()
       .then(() => setIsPlaying(true))
@@ -1249,11 +1249,11 @@ function finishPreview() {
   }
 }
 
-  // Elegir una canciÃƒÂ³n aleatoria
+  // Elegir una canción aleatoria
   function playRandomTrack() {
   const played = shuffledPlayedRef.current;
 
-  // Canciones de la cola que todavÃƒÂ­a no se han reproducido
+  // Canciones de la cola que todavía no se han reproducido
   const available = queue.filter(
     (id) =>
       id !== currentTrack?.id &&
@@ -1289,7 +1289,7 @@ function finishPreview() {
   playTrackById(randomId, offlinePlaylistMode);
 }
 
-  // Siguiente canciÃƒÂ³n manual
+  // Siguiente canción manual
   function nextTrack() {
     if (previewTrack) {
       const previewAudio = previewAudioRef.current;
@@ -1318,7 +1318,7 @@ function finishPreview() {
     playTrackById(queue[nextPosition], offlinePlaylistMode);
   }
 
-  // CanciÃƒÂ³n anterior
+  // Canción anterior
   function previousTrack() {
     if (previewTrack) {
       const previewAudio = previewAudioRef.current;
@@ -1350,7 +1350,7 @@ function finishPreview() {
     playTrackById(queue[previousPosition]);
   }
 
-  // Al terminar una canciÃƒÂ³n
+  // Al terminar una canción
   async function handleEnded() {
       console.log("[RADIO] Se ha ejecutado handleEnded")
   if (repeatMode === "one") {
@@ -1433,7 +1433,7 @@ function finishPreview() {
   }
 }
 
-  // Cambiar modo de repeticiÃƒÂ³n
+  // Cambiar modo de repetición
   function changeRepeatMode() {
     setRepeatMode((current) => {
       if (current === "off") return "all";
@@ -1442,7 +1442,7 @@ function finishPreview() {
     });
   }
 
-  // Cambiar posiciÃƒÂ³n de una canciÃƒÂ³n en la cola
+  // Cambiar posición de una canción en la cola
   function moveQueueItem(index: number, direction: number) {
     const newIndex = index + direction;
 
@@ -1482,7 +1482,7 @@ function finishPreview() {
    if (authChecking) {
   return (
     <div className="loading">
-      Comprobando sesiÃƒÂ³n...
+      Comprobando sesión...
     </div>
   );
 } 
@@ -1492,17 +1492,17 @@ function finishPreview() {
 
 <div className="mobile-nav">
   <button onClick={() => setSearch("")}>
-    <span>Ã¢Å’â€š</span>
+    <span>⌂</span>
     <small>Inicio</small>
   </button>
 
   <button onClick={() => searchRef.current?.focus()}>
-    <span>Ã¢Å’â€¢</span>
+    <span>⌕</span>
     <small>Buscar</small>
   </button>
 
   <button onClick={() => setSearch("")}>
-    <span>Ã¢â„¢Â«</span>
+    <span>♫</span>
     <small>Canciones</small>
   </button>
 
@@ -1512,7 +1512,7 @@ function finishPreview() {
     setShowDownloads(false);
   }}
 >
-  <span>Ã¢â„¢Â«</span>
+  <span>♫</span>
   <small>Biblioteca</small>
 </button>
 
@@ -1523,7 +1523,7 @@ function finishPreview() {
     setSelectedPlaylist(null);
   }}
 >
-  <span>Ã¢â€ â€œ</span>
+  <span>↓</span>
   <small>Descargas</small>
 </button>
 
@@ -1531,12 +1531,12 @@ function finishPreview() {
   setShowQueue(!showQueue);
   setShowDownloads(false);
 }}>
-  <span>Ã¢ËœÂ·</span>
+  <span>☷</span>
   <small>Cola</small>
 </button>
 
   <button onClick={() => window.location.href = "/familia"}>
-    <span>Ã¢â„¢â„¢</span>
+    <span>♙</span>
     <small>Familia</small>
   </button>
 </div>
@@ -1546,13 +1546,13 @@ function finishPreview() {
           Otto<span>Music</span>
         </div>
 
-        <div className="nav-title">MENÃƒÅ¡ PRINCIPAL</div>
+        <div className="nav-title">MENÚ PRINCIPAL</div>
 
         <button
           className="nav-button active"
           onClick={() => setSearch("")}
         >
-          <span>Ã¢Å’â€š</span>
+          <span>⌂</span>
           Inicio
         </button>
 
@@ -1560,17 +1560,17 @@ function finishPreview() {
           className="nav-button"
           onClick={() => searchRef.current?.focus()}
         >
-          <span>Ã¢Å’â€¢</span>
-          Buscar mÃƒÂºsica
+          <span>⌕</span>
+          Buscar música
         </button>
 
-        <div className="nav-title">TU MÃƒÅ¡SICA</div>
+        <div className="nav-title">TU MÚSICA</div>
 
         <button
           className="nav-button"
           onClick={() => setSearch("")}
         >
-          <span>Ã¢â„¢Â«</span>
+          <span>♫</span>
           Todas las canciones
         </button>
 
@@ -1578,16 +1578,16 @@ function finishPreview() {
           className="nav-button"
           onClick={() => setShowQueue(!showQueue)}
         >
-          <span>Ã¢ËœÂ·</span>
-          Cola de reproducciÃƒÂ³n
+          <span>☷</span>
+          Cola de reproducción
         </button>
 
         <button
           className="nav-button"
           onClick={() => window.location.href = "/familia"}
         >
-          <span>Ã¢â„¢â„¢</span>
-          GestiÃƒÂ³n familiar
+          <span>♙</span>
+          Gestión familiar
         </button>
 
       </aside>
@@ -1601,17 +1601,17 @@ function finishPreview() {
             </div>
 
             <h1 className="page-title">
-              Descubre tu mÃƒÂºsica
+              Descubre tu música
             </h1>
           </div>
 
           <div className="search-box">
-            <span>Ã¢Å’â€¢</span>
+            <span>⌕</span>
 
             <input
               ref={searchRef}
               type="search"
-              placeholder="Buscar canciÃƒÂ³n, artista o ÃƒÂ¡lbum..."
+              placeholder="Buscar canción, artista o álbum..."
               value={search}
               onChange={(event) => {
                 const value = event.target.value;
@@ -1630,7 +1630,7 @@ function finishPreview() {
         {search.trim().length >= 2 && (
           <section className="section">
             <div className="section-heading">
-              <h2>Resultados de bÃƒÂºsqueda</h2>
+              <h2>Resultados de búsqueda</h2>
             </div>
 
             {libraryTracks.length === 0 ? (
@@ -1653,7 +1653,7 @@ function finishPreview() {
                     <button
                       onClick={() => setTrackToAdd(track)}
                     >
-                      AÃƒÂ±adir
+                      Añadir
                     </button>
                   </div>
                 ))}
@@ -1662,15 +1662,15 @@ function finishPreview() {
 
             {trackToAdd && (
               <div className="playlist-selector">
-                <h3>AÃƒÂ±adir canciÃƒÂ³n a una lista</h3>
+                <h3>Añadir canción a una lista</h3>
 
                 <p>
-                  Elige dÃƒÂ³nde quieres aÃƒÂ±adir:
+                  Elige dónde quieres añadir:
                   <strong> {trackToAdd.title}</strong>
                 </p>
 
                 {playlists.length === 0 ? (
-                  <p>Primero debes crear una lista de reproducciÃƒÂ³n.</p>
+                  <p>Primero debes crear una lista de reproducción.</p>
                 ) : (
                   <div className="track-list">
                     {playlists.map((playlist) => (
@@ -1705,7 +1705,7 @@ function finishPreview() {
 <div className="section-heading">
   <h2>
     {showQueue
-      ? "Cola de reproducciÃƒÂ³n"
+      ? "Cola de reproducción"
       : selectedPlaylist
         ? selectedPlaylist.name
         : "Tu biblioteca"}
@@ -1723,7 +1723,7 @@ function finishPreview() {
             setSearch("");
           }}
         >
-          Ã¢â€ Â Volver a mis listas
+          ← Volver a mis listas
         </button>
       )}
 
@@ -1756,7 +1756,7 @@ function finishPreview() {
     {error}
     <br />
     <br />
-    Comprueba que la API de OttoMusic estÃƒÂ¡ disponible.
+    Comprueba que la API de OttoMusic está disponible.
   </div>
 )}
 
@@ -1777,12 +1777,12 @@ function finishPreview() {
             />
           ) : (
             <div className="track-cover track-cover-placeholder">
-              Ã¢â„¢Â«
+              ♫
             </div>
           )}
           
           <div className="track-number">
-            {active && isPlaying ? "Ã¢â„¢Â«" : index + 1}
+            {active && isPlaying ? "♫" : index + 1}
           </div>
 
           {track.cover && (
@@ -1809,7 +1809,7 @@ function finishPreview() {
               disabled={index === 0}
               onClick={() => moveQueueItem(index, -1)}
             >
-              Ã¢â€ â€˜
+              ↑
             </button>
 
             <button
@@ -1818,14 +1818,14 @@ function finishPreview() {
               disabled={index === queueTracks.length - 1}
               onClick={() => moveQueueItem(index, 1)}
             >
-              Ã¢â€ â€œ
+              ↓
             </button>
 
             <button
               className="play-button"
               onClick={() => playTrackById(track.id)}
             >
-              Ã¢â€“Â¶ Reproducir
+              ▶ Reproducir
             </button>
           </div>
         </div>
@@ -1836,8 +1836,8 @@ function finishPreview() {
 {!loading && !error && !showQueue && !showDownloads && !selectedPlaylist && (
   playlists.length === 0 ? (
     <div className="empty-state">
-      <strong>Tu biblioteca estÃƒÂ¡ vacÃƒÂ­a</strong>
-      Crea tu primera lista para organizar tu mÃƒÂºsica.
+      <strong>Tu biblioteca está vacía</strong>
+      Crea tu primera lista para organizar tu música.
     </div>
   ) : (
     
@@ -1861,7 +1861,7 @@ function finishPreview() {
               alt=""
             />
           ) : (
-            <div className="playlist-cover-empty">Ã¢â„¢Â«</div>
+            <div className="playlist-cover-empty">♫</div>
           )}
         </div>
       ))}
@@ -1887,7 +1887,7 @@ function finishPreview() {
               className="play-button"
               onClick={() => openPlaylist(playlist)}
             >
-              Abrir lista Ã¢â€ â€™
+              Abrir lista →
             </button>
 
             <button
@@ -1911,7 +1911,7 @@ function finishPreview() {
 >
   {downloadingPlaylistId === playlist.id
     ? `Descargando ${downloadProgress}%`
-    : "Ã¢â€ â€œ Descargar"}
+    : "↓ Descargar"}
 </button>
         </div>
       ))}
@@ -1928,7 +1928,7 @@ function finishPreview() {
       <div className="empty-state">
         <strong>No tienes listas descargadas</strong>
         <span>
-          Descarga una playlist desde Biblioteca para escucharla sin conexiÃƒÂ³n.
+          Descarga una playlist desde Biblioteca para escucharla sin conexión.
         </span>
       </div>
     ) : (
@@ -1976,11 +1976,11 @@ function finishPreview() {
   filteredTracks.length === 0 ? (
     <div className="empty-state">
       <strong>
-        {search ? "No encontramos esa canciÃƒÂ³n" : "Esta lista estÃƒÂ¡ vacÃƒÂ­a"}
+        {search ? "No encontramos esa canción" : "Esta lista está vacía"}
       </strong>
       {search
-        ? "Prueba con otro tÃƒÂ­tulo o artista."
-        : "MÃƒÂ¡s adelante podrÃƒÂ¡s aÃƒÂ±adir canciones desde el buscador."}
+        ? "Prueba con otro título o artista."
+        : "Más adelante podrás añadir canciones desde el buscador."}
     </div>
   ) : (
     <div className="track-list">
@@ -1997,7 +1997,7 @@ function finishPreview() {
             className={`track-row queue-track-row ${active ? "is-playing" : ""}`}
       >
             <div className="track-number">
-              {active && isPlaying ? "Ã¢â„¢Â«" : track.id}
+              {active && isPlaying ? "♫" : track.id}
             </div>
 
             {track.cover && (
@@ -2013,7 +2013,7 @@ function finishPreview() {
 
               <div className="track-artist">
                 {track.artist}
-                {track.album ? ` Ã‚Â· ${track.album}` : ""}
+                {track.album ? ` · ${track.album}` : ""}
               </div>
             </div>
 
@@ -2036,7 +2036,7 @@ setPlaybackError("");
                   }
                 }}
               >
-                {active && isPlaying ? "Pausar" : "Ã¢â€“Â¶ Reproducir"}
+                {active && isPlaying ? "Pausar" : "▶ Reproducir"}
               </button>
 
               <button
@@ -2059,7 +2059,7 @@ setPlaybackError("");
             {error}
             <br />
             <br />
-            Comprueba que la API de OttoMusic estÃƒÂ¡ disponible.
+            Comprueba que la API de OttoMusic está disponible.
           </div>
         )}
 
@@ -2079,7 +2079,7 @@ setPlaybackError("");
                   className={`track-row ${active ? "is-playing" : ""}`}
                 >
                   <div className="track-number">
-                    {active && isPlaying ? "Ã¢â„¢Â«" : index + 1}
+                    {active && isPlaying ? "♫" : index + 1}
                   </div>
 
                   <div className="track-info">
@@ -2103,7 +2103,7 @@ setPlaybackError("");
                       disabled={index === 0}
                       onClick={() => moveQueueItem(index, -1)}
                     >
-                      Ã¢â€ â€˜
+                      ↑
                     </button>
 
                     <button
@@ -2112,14 +2112,14 @@ setPlaybackError("");
                       disabled={index === queueTracks.length - 1}
                       onClick={() => moveQueueItem(index, 1)}
                     >
-                      Ã¢â€ â€œ
+                      ↓
                     </button>
 
                     <button
                       className="play-button"
                       onClick={() => playTrackById(track.id)}
                     >
-                      Ã¢â€“Â¶ Reproducir
+                      ▶ Reproducir
                     </button>
                   </div>
                 </div>
@@ -2158,8 +2158,8 @@ setPlaybackError("");
   setIsPlaying(false);
   setPlaybackError(
     offlinePlaylistMode
-      ? "No se ha podido reproducir esta canciÃƒÂ³n descargada. Elimina y vuelve a descargar la playlist."
-      : "No se ha podido reproducir esta canciÃƒÂ³n. Comprueba su archivo en R2."
+      ? "No se ha podido reproducir esta canción descargada. Elimina y vuelve a descargar la playlist."
+      : "No se ha podido reproducir esta canción. Comprueba su archivo en R2."
   );
 }}
       />
@@ -2182,12 +2182,37 @@ setPlaybackError("");
 
         <div className="player-track">
           <strong>
-            {currentTrack?.title || "Selecciona una canciÃƒÂ³n"}
+            {currentTrack?.title || "Selecciona una canción"}
           </strong>
 
           <span>
-            {currentTrack?.artist || "OttoMusic"}
-          </span>
+  {currentTrack?.artist || "OttoMusic"}
+</span>
+
+{currentTrack && offlinePlaylistMode && (
+  <span
+    style={{
+      color: "#65d6a5",
+      fontSize: "11px",
+      fontWeight: "bold",
+      marginTop: "3px",
+    }}
+  >
+    ↓ REPRODUCCIÓN OFFLINE
+  </span>
+)}
+
+{currentTrack && !offlinePlaylistMode && (
+  <span
+    style={{
+      color: "#888",
+      fontSize: "11px",
+      marginTop: "3px",
+    }}
+  >
+    ● REPRODUCCIÓN ONLINE
+  </span>
+)}
 
           {playbackError && (
             <span style={{ color: "#ff7777", fontSize: "11px" }}>
@@ -2209,8 +2234,8 @@ setPlaybackError("");
 
               setShuffle((current) => !current);
             }}
-            title={shuffle ? "Desactivar reproducciÃƒÂ³n aleatoria" : "Activar reproducciÃƒÂ³n aleatoria"}
-            aria-label="ReproducciÃƒÂ³n aleatoria"
+            title={shuffle ? "Desactivar reproducción aleatoria" : "Activar reproducción aleatoria"}
+            aria-label="Reproducción aleatoria"
             aria-pressed={shuffle}
             style={{
               color: shuffle ? "#65d6a5" : "#888",
@@ -2221,7 +2246,7 @@ setPlaybackError("");
               cursor: "pointer"
             }}
           >
-            Ã°Å¸â€â‚¬
+            🔀
           </button>
 
 
@@ -2229,9 +2254,9 @@ setPlaybackError("");
             className="control-button"
             onClick={previousTrack}
             disabled={tracks.length === 0}
-            aria-label="CanciÃƒÂ³n anterior"
+            aria-label="Canción anterior"
           >
-            Ã¢â€ Â¶
+            ↶
           </button>
 
           <button
@@ -2240,16 +2265,16 @@ setPlaybackError("");
             disabled={tracks.length === 0}
             aria-label={isPlaying ? "Pausar" : "Reproducir"}
           >
-            {isPlaying ? "Ã¢â€¦Â¡" : "Ã¢â€“Â¶"}
+            {isPlaying ? "Ⅱ" : "▶"}
           </button>
 
           <button
             className="control-button"
             onClick={nextTrack}
             disabled={tracks.length === 0}
-            aria-label="Siguiente canciÃƒÂ³n"
+            aria-label="Siguiente canción"
           >
-            Ã¢â€ Â·
+            ↷
           </button>
 
           
@@ -2259,12 +2284,12 @@ setPlaybackError("");
             onClick={changeRepeatMode}
             title={
               repeatMode === "off"
-                ? "Activar repeticiÃƒÂ³n"
+                ? "Activar repetición"
                 : repeatMode === "all"
                   ? "Repetir toda la cola"
-                  : "Repetir canciÃƒÂ³n"
+                  : "Repetir canción"
             }
-            aria-label="Modo de repeticiÃƒÂ³n"
+            aria-label="Modo de repetición"
             aria-pressed={repeatMode !== "off"}
             style={{
               color: repeatMode !== "off" ? "#65d6a5" : "#888",
@@ -2275,7 +2300,7 @@ setPlaybackError("");
               cursor: "pointer"
             }}
           >
-            {repeatMode === "one" ? "Ã°Å¸â€â€š" : "Ã°Å¸â€Â"}
+            {repeatMode === "one" ? "🔂" : "🔁"}
           </button>
 
 
@@ -2292,7 +2317,7 @@ setPlaybackError("");
             value={Math.min(currentTime, duration || 0)}
             onChange={(event) => handleSeek(event.target.value)}
             disabled={(!currentTrack && !previewTrack) || !duration}
-            aria-label="PosiciÃƒÂ³n de reproducciÃƒÂ³n"
+            aria-label="Posición de reproducción"
           />
 
           <span>{formatTime(duration)}</span>
@@ -2302,12 +2327,12 @@ setPlaybackError("");
         <button
           className="control-button player-queue-button"
           onClick={() => setShowQueue(!showQueue)}
-          title="Mostrar cola de reproducciÃƒÂ³n"
+          title="Mostrar cola de reproducción"
           style={{
             color: showQueue ? "#65d6a5" : "inherit"
           }}
         >
-          Ã¢ËœÂ·
+          ☷
         </button>
 
               <button
@@ -2322,7 +2347,7 @@ setPlaybackError("");
           opacity: currentTrack ? 1 : 0.4
         }}
       >
-        Ã¢â„¢Â«
+        ♫
       </button>
 
       </footer>
@@ -2358,7 +2383,7 @@ setPlaybackError("");
         aria-label="Cerrar letras"
         style={{ fontSize: "24px" }}
       >
-        Ã¢Å“â€¢
+        ✕
       </button>
     </div>
 
