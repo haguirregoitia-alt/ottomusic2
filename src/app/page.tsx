@@ -1978,7 +1978,7 @@ function finishPreview() {
 )}
 
 {!loading && !error && !showQueue && showDownloads && (
-  <div className="track-list">
+  <div className="track-list downloads-list">
     <h2>Descargas</h2>
 
     {offlinePlaylists.length === 0 ? (

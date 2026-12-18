@@ -906,3 +906,124 @@ button:disabled {
   grid-template-columns: 30px minmax(0, 1fr) auto;
 }
 
+/* OttoMusic - reproductor móvil unificado */
+@media (max-width: 600px) {
+  .app-shell {
+    padding-bottom: calc(240px + env(safe-area-inset-bottom));
+  }
+
+  .player-bar {
+    right: 8px;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    left: 8px;
+    min-height: 132px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 14px;
+  }
+
+  .player-track {
+    min-width: 0;
+    padding-right: 82px;
+  }
+
+  .player-track strong {
+    max-width: 100%;
+    font-size: 13px;
+  }
+
+  .player-track span {
+    font-size: 11px;
+  }
+
+  .player-controls {
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .control-button {
+    font-size: 17px;
+    padding: 5px;
+  }
+
+  .main-play-button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .progress-area {
+    grid-column: 1;
+    grid-row: 3;
+    gap: 8px;
+  }
+
+  .player-bar .player-queue-button {
+    position: absolute;
+    top: 8px;
+    right: 42px;
+  }
+
+  .player-bar > button:last-child {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+
+  .player-bar .player-volume {
+    display: none !important;
+  }
+}
+
+/* Ajuste de botones de playlist en móviles */
+@media (max-width: 600px) {
+  .playlist-row {
+    min-width: 0;
+  }
+
+  .playlist-row > .play-button {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 8px;
+    margin-left: 0;
+    max-width: 100%;
+  }
+
+  .playlist-row .playlist-actions {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .playlist-row .playlist-actions .play-button {
+    flex: 0 1 auto;
+  }
+}
+
+/* Nombres completos en el apartado Descargas */
+@media (max-width: 600px) {
+  .downloads-list .playlist-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .downloads-list .track-info {
+    grid-column: 1;
+    min-width: 0;
+  }
+
+  .downloads-list .track-name {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+  }
+
+  .downloads-list .playlist-actions {
+    grid-column: 1;
+    width: 100%;
+    min-width: 0;
+  }
+}
+
