@@ -1874,8 +1874,26 @@ function finishPreview() {
             style={{ cursor: "pointer" }}
           >
             <div className="track-name">
-              {playlist.name}
-            </div>
+  {playlist.name}
+
+  {offlinePlaylists.some(
+    (item) =>
+      item.playlistId === playlist.id &&
+      item.profileId === activeProfileId
+  ) && (
+    <span
+      style={{
+        color: "#65d6a5",
+        fontSize: "11px",
+        fontWeight: "bold",
+        marginLeft: "10px",
+        whiteSpace: "nowrap",
+      }}
+    >
+      ↓ DESCARGADA
+    </span>
+  )}
+</div>
 
             <div className="track-artist">
               {playlist.track_count} canciones
