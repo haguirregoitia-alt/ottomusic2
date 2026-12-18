@@ -1124,6 +1124,9 @@ useEffect(() => {
 
   if (!audio || !currentTrack || previewTrack) return;
 
+  // En modo offline esperamos a que esté preparada la URL local.
+  if (offlinePlaylistMode && !offlineAudioUrl) return;
+
   setPlaybackError("");
   setCurrentTime(0);
   setDuration(0);
@@ -1139,7 +1142,13 @@ useEffect(() => {
       setPlaybackError("No se ha podido iniciar la reproducción.");
     });
 
-}, [currentIndex, currentTrack?.id]);
+}, [
+  currentIndex,
+  currentTrack?.id,
+  offlinePlaylistMode,
+  offlineAudioUrl,
+  previewTrack,
+]);
 
 
 function playTrack(index: number, preserveOffline = false) {
@@ -1767,7 +1776,7 @@ function finishPreview() {
       return (
         <div
           key={track.id}
-          className={`track-row queue-track-row ${active ? "is-playing" : ""}`}
+          className={`track-row queue-track-row ${!track.cover ? "no-track-cover" : ""} ${active ? "is-playing" : ""}`}
         >
           {track.cover ? (
             <img
@@ -1893,6 +1902,36 @@ function finishPreview() {
       ↓ DESCARGADA
     </span>
   )}
+
+  {offlinePlaylists.some(
+    (item) =>
+      item.playlistId === playlist.id &&
+      item.profileId === activeProfileId
+  ) && (
+    <button
+      className="play-button"
+      style={{
+        marginLeft: "10px",
+        fontSize: "11px",
+        padding: "4px 8px",
+      }}
+      onClick={(event) => {
+        event.stopPropagation();
+
+        const downloadedPlaylist = offlinePlaylists.find(
+          (item) =>
+            item.playlistId === playlist.id &&
+            item.profileId === activeProfileId
+        );
+
+        if (downloadedPlaylist) {
+          removeOfflinePlaylist(downloadedPlaylist);
+        }
+      }}
+    >
+      Eliminar descarga
+    </button>
+  )}
 </div>
 
             <div className="track-artist">
@@ -2012,7 +2051,7 @@ function finishPreview() {
         return (
           <div
             key={track.id}
-            className={`track-row queue-track-row ${active ? "is-playing" : ""}`}
+            className={`track-row queue-track-row ${!track.cover ? "no-track-cover" : ""} ${active ? "is-playing" : ""}`}
       >
             <div className="track-number">
               {active && isPlaying ? "♫" : track.id}

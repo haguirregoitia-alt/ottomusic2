@@ -718,7 +718,7 @@ button:disabled {
   grid-template-columns: 30px 44px minmax(0, 1fr) auto;
 }
 
-.track-row.queue-track-row:not(:has(.track-cover)) {
+.track-row.queue-track-row.no-track-cover {
   grid-template-columns: 30px minmax(0, 1fr) auto;
 }
 
@@ -899,5 +899,10 @@ button:disabled {
   color: #888;
   font-size: 17px;
   background: #292929;
+}
+
+/* Corregir distribución de canciones sin portada */
+.track-row.queue-track-row.no-track-cover {
+  grid-template-columns: 30px minmax(0, 1fr) auto;
 }
 
