@@ -64,8 +64,14 @@ self.addEventListener("fetch", (event) => {
           }
 
           return response;
-        } catch {
-          const cached = await caches.match("/");
+                } catch {
+          const cache = await caches.open(CACHE_NAME);
+
+          const cached = await cache.match(
+            new URL("/", self.location.origin).href,
+            { ignoreSearch: true }
+          );
+
           if (cached) return cached;
 
           return new Response(
