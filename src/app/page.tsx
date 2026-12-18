@@ -86,6 +86,28 @@ function parseSyncedLyrics(syncedLyrics: string): LyricsLine[] {
 export default function Home() {
   const router = useRouter();
   const [authChecking, setAuthChecking] = useState(true);
+  const [isOnline, setIsOnline] = useState(
+  typeof navigator !== "undefined" ? navigator.onLine : true
+);
+useEffect(() => {
+  function handleOnline() {
+    setIsOnline(true);
+  }
+
+  function handleOffline() {
+    setIsOnline(false);
+    setShowDownloads(true);
+    setError("");
+  }
+
+  window.addEventListener("online", handleOnline);
+  window.addEventListener("offline", handleOffline);
+
+  return () => {
+    window.removeEventListener("online", handleOnline);
+    window.removeEventListener("offline", handleOffline);
+  };
+}, []);
   const [activeProfileId, setActiveProfileId] = useState<number | null>(null);
   const [downloadingPlaylistId, setDownloadingPlaylistId] = useState<number | null>(null);
   const [downloadProgress, setDownloadProgress] = useState(0);
@@ -162,8 +184,25 @@ if (data.activeProfileId == null) {
 }
 
 setActiveProfileId(Number(data.activeProfileId));
+localStorage.setItem(
+  "ottomusic_last_profile_id",
+  String(data.activeProfileId)
+);
 setAuthChecking(false);
-    } catch {
+        } catch {
+      const savedProfileId = localStorage.getItem(
+        "ottomusic_last_profile_id"
+      );
+
+      if (savedProfileId) {
+        setActiveProfileId(Number(savedProfileId));
+        setShowDownloads(true);
+        setError("");
+        setLoading(false);
+        setAuthChecking(false);
+        return;
+      }
+
       router.replace("/login");
     }
   }
@@ -446,12 +485,17 @@ async function removeOfflinePlaylist(playlist: OfflinePlaylist) {
       setTracks([]);
       setQueue([]);
 
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "No se han podido cargar las listas."
-      );
+        } catch (err) {
+      if (!navigator.onLine) {
+        setShowDownloads(true);
+        setError("");
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "No se han podido cargar las listas."
+        );
+      }
     } finally {
       setLoading(false);
     }

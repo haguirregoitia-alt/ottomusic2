@@ -1,5 +1,5 @@
 ﻿
-const CACHE_NAME = "ottomusic-app-v2";
+const CACHE_NAME = "ottomusic-app-v3";
 
 const STATIC_ASSETS = [
   "/manifest.json",
@@ -45,13 +45,68 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   if (url.origin !== self.location.origin) return;
 
-  // Nunca guardar API, autenticación ni páginas privadas.
+  // No almacenar API ni autenticación.
   if (url.pathname.startsWith("/api/")) return;
 
-  // No interceptar documentos HTML ni navegación.
-  if (request.mode === "navigate") return;
+  // Página principal: guardar la última versión recibida
+  // y recuperarla si no hay conexión.
+  if (request.mode === "navigate") {
+    if (url.pathname !== "/") return;
 
-  // Solo recuperar recursos estáticos que ya estén en caché.
+    event.respondWith(
+      (async () => {
+        try {
+          const response = await fetch(request);
+
+          if (response.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put("/", response.clone());
+          }
+
+          return response;
+        } catch {
+          const cached = await caches.match("/");
+          if (cached) return cached;
+
+          return new Response(
+            "OttoMusic todavía no se ha abierto con conexión. Abre la aplicación una vez con Internet para prepararla.",
+            {
+              status: 503,
+              headers: {
+                "Content-Type": "text/plain; charset=utf-8",
+              },
+            }
+          );
+        }
+      })()
+    );
+
+    return;
+  }
+
+  // Guardar los archivos JavaScript y CSS de Next.js.
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(request);
+
+        if (cached) return cached;
+
+        const response = await fetch(request);
+
+        if (response.ok) {
+          await cache.put(request, response.clone());
+        }
+
+        return response;
+      })()
+    );
+
+    return;
+  }
+
+  // Otros recursos: utilizar la caché si están disponibles.
   event.respondWith(
     (async () => {
       const cached = await caches.match(request);
