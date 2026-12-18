@@ -718,6 +718,10 @@ button:disabled {
   grid-template-columns: 30px 44px minmax(0, 1fr) auto;
 }
 
+.track-row.queue-track-row:not(:has(.track-cover)) {
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+}
+
 .track-row.queue-track-row .track-info {
   min-width: 0;
   overflow: hidden;
