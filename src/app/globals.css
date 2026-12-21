@@ -1027,3 +1027,74 @@ button:disabled {
   }
 }
 
+
+/* Selector de playlists: diseño independiente */
+.playlist-selector {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.playlist-selector-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 360px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.playlist-selector-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border-bottom: 1px solid #24242e;
+}
+
+.playlist-selector-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.playlist-selector-info strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.playlist-selector-info span {
+  font-size: 13px;
+  color: #aaa;
+}
+
+.playlist-selector-button {
+  flex: 0 0 auto;
+  min-width: 105px;
+  white-space: nowrap;
+}
+
+.playlist-selector-cancel {
+  margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+  .playlist-selector-row {
+    gap: 8px;
+    padding: 13px 10px;
+  }
+
+  .playlist-selector-button {
+    min-width: 100px;
+    padding: 10px 8px;
+  }
+}
+
+

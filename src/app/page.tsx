@@ -1713,44 +1713,53 @@ function finishPreview() {
               </div>
             )}
 
-            {trackToAdd && (
-              <div className="playlist-selector">
-                <h3>Añadir canción a una lista</h3>
+            
+{trackToAdd && (
+  <div className="playlist-selector">
+    <h3>Añadir canción a una lista</h3>
 
-                <p>
-                  Elige dónde quieres añadir:
-                  <strong> {trackToAdd.title}</strong>
-                </p>
+    <p>
+      Elige dónde quieres añadir:
+      <strong> {trackToAdd.title}</strong>
+    </p>
 
-                {playlists.length === 0 ? (
-                  <p>Primero debes crear una lista de reproducción.</p>
-                ) : (
-                  <div className="track-list">
-                    {playlists.map((playlist) => (
-                      <div className="track-row" key={playlist.id}>
-                        <div className="track-info">
-                          <strong>{playlist.name}</strong>
-                          <span>{playlist.track_count} canciones</span>
-                        </div>
+    {playlists.length === 0 ? (
+      <p>Primero debes crear una lista de reproducción.</p>
+    ) : (
+      <div className="playlist-selector-list">
+        {playlists.map((playlist) => (
+          <div
+            className="playlist-selector-row"
+            key={playlist.id}
+          >
+            <div className="playlist-selector-info">
+              <strong>{playlist.name}</strong>
+              <span>{playlist.track_count} canciones</span>
+            </div>
 
-                        <button
-                          onClick={() => {
-                            addTrackToPlaylist(trackToAdd, playlist);
-                            setTrackToAdd(null);
-                          }}
-                        >
-                          Seleccionar
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+            <button
+              className="playlist-selector-button"
+              onClick={() => {
+                addTrackToPlaylist(trackToAdd, playlist);
+                setTrackToAdd(null);
+              }}
+            >
+              Seleccionar
+            </button>
+          </div>
+        ))}
+      </div>
+    )}
 
-                <button onClick={() => setTrackToAdd(null)}>
-                  Cancelar
-                </button>
-              </div>
-            )}
+    <button
+      className="playlist-selector-cancel"
+      onClick={() => setTrackToAdd(null)}
+    >
+      Cancelar
+    </button>
+  </div>
+)}
+
           </section>
         )}
 
