@@ -36,7 +36,11 @@ export default function LoginPage() {
         throw new Error(data.error || "No se pudo iniciar sesión.");
       }
 
-      router.push("/seleccionar-perfil");
+      if (data.accessType === "member") {
+        router.push("/");
+      } else {
+        router.push("/seleccionar-perfil");
+      }
 
     } catch (err) {
       setError(

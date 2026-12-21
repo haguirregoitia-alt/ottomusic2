@@ -17,7 +17,11 @@ export default function FamiliaPage() {
   const router = useRouter();
 
   const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [newName, setNewName] = useState("");
+const [newName, setNewName] = useState("");
+
+const [invitationEmail, setInvitationEmail] = useState("");
+const [invitationDays, setInvitationDays] = useState("7");
+const [sendingInvitation, setSendingInvitation] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingName, setEditingName] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
@@ -118,6 +122,58 @@ export default function FamiliaPage() {
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+    async function sendMemberInvitation() {
+    const email = invitationEmail.trim().toLowerCase();
+    const days = Number(invitationDays);
+
+    if (!email) {
+      setError("Introduce el correo electrónico del nuevo miembro.");
+      return;
+    }
+
+    if (!Number.isInteger(days) || days < 1 || days > 30) {
+      setError("La invitación debe durar entre 1 y 30 días.");
+      return;
+    }
+
+    setSendingInvitation(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await fetch(`${API}/auth/invitations/member`, {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email,
+          expiryDays: days,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.error || "No se pudo enviar la invitación."
+        );
+      }
+
+      setInvitationEmail("");
+      setMessage(`Invitación enviada correctamente a ${email}.`);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "No se pudo enviar la invitación."
+      );
+    } finally {
+      setSendingInvitation(false);
     }
   }
 
@@ -378,6 +434,52 @@ export default function FamiliaPage() {
           </div>
         ) : (
           <>
+
+            <section style={styles.panel}>
+  <h2 style={{ fontSize: "19px", marginTop: 0 }}>
+    Invitar a un miembro por correo
+  </h2>
+
+  <p style={{ color: "#a1a1aa", fontSize: "14px", lineHeight: 1.5 }}>
+    Envía una invitación personal. La persona podrá crear su propio
+    correo, contraseña y perfil dentro de esta cuenta familiar.
+  </p>
+
+  <input
+    style={styles.input}
+    type="email"
+    value={invitationEmail}
+    onChange={(e) => setInvitationEmail(e.target.value)}
+    placeholder="Correo electrónico del invitado"
+    maxLength={254}
+    autoComplete="email"
+  />
+
+  <label style={{ display: "block", color: "#d4d4dc", fontSize: "13px", marginBottom: "8px" }}>
+    La invitación caduca en:
+  </label>
+
+  <select
+    style={styles.input}
+    value={invitationDays}
+    onChange={(e) => setInvitationDays(e.target.value)}
+  >
+    <option value="1">1 día</option>
+    <option value="3">3 días</option>
+    <option value="7">7 días</option>
+    <option value="14">14 días</option>
+    <option value="30">30 días</option>
+  </select>
+
+  <button
+    style={styles.button}
+    onClick={sendMemberInvitation}
+    disabled={sendingInvitation || saving}
+  >
+    {sendingInvitation ? "Enviando invitación..." : "Enviar invitación"}
+  </button>
+</section>
+
             <section style={styles.panel}>
               <h2 style={{ fontSize: "19px", marginTop: 0 }}>
                 Añadir un miembro

@@ -35,6 +35,11 @@ export default function SeleccionarPerfilPage() {
           return;
         }
 
+        if (data.accessType === "member") {
+          router.replace("/");
+          return;
+        }
+
         setEmail(data.account?.email || "");
         setProfiles(data.profiles || []);
 
