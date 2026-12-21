@@ -1543,56 +1543,72 @@ function finishPreview() {
   return (
     <main className="app-shell">
 
+
 <div className="mobile-nav">
-  <button onClick={() => setSearch("")}>
+  <button
+    onClick={() => {
+      setSearch("");
+      setSelectedPlaylist(null);
+      setShowQueue(false);
+      setShowDownloads(false);
+    }}
+  >
     <span>⌂</span>
     <small>Inicio</small>
   </button>
 
-  <button onClick={() => searchRef.current?.focus()}>
+  <button
+    onClick={() => {
+      setSelectedPlaylist(null);
+      setShowQueue(false);
+      setShowDownloads(false);
+      searchRef.current?.focus();
+    }}
+  >
     <span>⌕</span>
     <small>Buscar</small>
   </button>
 
-  <button onClick={() => setSearch("")}>
+  <button
+    onClick={() => {
+      setSearch("");
+      setSelectedPlaylist(null);
+      setShowQueue(false);
+      setShowDownloads(false);
+    }}
+  >
     <span>♫</span>
-    <small>Canciones</small>
+    <small>Biblioteca</small>
   </button>
 
   <button
-  onClick={() => {
-    setShowQueue(false);
-    setShowDownloads(false);
-  }}
->
-  <span>♫</span>
-  <small>Biblioteca</small>
-</button>
+    onClick={() => {
+      setShowQueue(false);
+      setShowDownloads(true);
+      setSelectedPlaylist(null);
+    }}
+  >
+    <span>↓</span>
+    <small>Descargas</small>
+  </button>
 
-<button
-  onClick={() => {
-    setShowQueue(false);
-    setShowDownloads(true);
-    setSelectedPlaylist(null);
-  }}
->
-  <span>↓</span>
-  <small>Descargas</small>
-</button>
-
-  <button onClick={() => {
-  setShowQueue(!showQueue);
-  setShowDownloads(false);
-}}>
-  <span>☷</span>
-  <small>Cola</small>
-</button>
+  <button
+    onClick={() => {
+      setShowQueue(!showQueue);
+      setShowDownloads(false);
+      setSelectedPlaylist(null);
+    }}
+  >
+    <span>☷</span>
+    <small>Cola</small>
+  </button>
 
   <button onClick={() => window.location.href = "/familia"}>
     <span>♙</span>
     <small>Familia</small>
   </button>
 </div>
+
 
       <aside className="sidebar">
         <div className="brand">
@@ -1907,11 +1923,11 @@ function finishPreview() {
       {playlists.map((playlist) => (
         <div
           key={playlist.id}
-          className="track-row playlist-row"
+          className="library-playlist-card"
         >
           
     <div
-      className="playlist-cover-grid"
+      className="playlist-cover-grid library-playlist-cover"
       onClick={() => openPlaylist(playlist)}
       style={{ cursor: "pointer" }}
     >

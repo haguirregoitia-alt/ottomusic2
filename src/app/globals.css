@@ -1097,4 +1097,89 @@ button:disabled {
   }
 }
 
+/* Tarjetas de playlists en Biblioteca */
+.library-playlist-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 20px;
+  border-bottom: 1px solid #24242e;
+}
+
+.library-playlist-card .library-playlist-cover {
+  width: 180px;
+  height: 180px;
+  max-width: 100%;
+  justify-self: center;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.library-playlist-card .track-info {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+
+.library-playlist-card .track-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+
+.library-playlist-card .track-artist {
+  white-space: normal;
+  text-align: center;
+}
+
+.library-playlist-card .playlist-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  gap: 8px;
+}
+
+.library-playlist-card .playlist-actions .play-button {
+  min-width: 110px;
+}
+
+.library-playlist-card > .play-button {
+  justify-self: center;
+  min-width: 130px;
+}
+
+@media (max-width: 600px) {
+  .library-playlist-card {
+    padding: 16px 12px;
+    gap: 12px;
+  }
+
+  .library-playlist-card .library-playlist-cover {
+    width: 150px;
+    height: 150px;
+  }
+
+  .library-playlist-card .playlist-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .library-playlist-card .playlist-actions .play-button {
+    width: 100%;
+    min-width: 0;
+    padding: 10px 5px;
+  }
+
+  .library-playlist-card > .play-button {
+    width: 100%;
+    min-width: 0;
+  }
+}
 
