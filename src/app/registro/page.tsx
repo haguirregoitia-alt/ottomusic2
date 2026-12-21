@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 export default function RegistroPage() {
@@ -14,6 +14,15 @@ export default function RegistroPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+    useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("codigo");
+
+    if (code) {
+      setInvitationCode(code);
+    }
+  }, []);
 
   async function handleRegister(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
