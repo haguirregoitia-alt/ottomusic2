@@ -399,6 +399,10 @@ export default function SuperadminPage() {
               required
             />
 
+            <a href="/superadmin/restablecer-contrasena" style={styles.forgotLink}>
+              ¿Has olvidado tu contraseña?
+            </a>
+
             {error && <div style={styles.error}>{error}</div>}
 
             <button type="submit" disabled={submitting} style={styles.button}>
@@ -901,5 +905,12 @@ const styles: Record<string, React.CSSProperties> = {
     border: "1px solid #28543a",
     borderRadius: "9px",
     fontSize: "13px",
+  },
+    forgotLink: {
+    color: "#c4b5fd",
+    fontSize: "13px",
+    textAlign: "right",
+    textDecoration: "none",
+    marginTop: "2px",
   },
 };

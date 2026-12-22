@@ -95,6 +95,10 @@ export default function LoginPage() {
             required
           />
 
+          <a href="/restablecer-contrasena" style={styles.forgotLink}>
+            ¿Has olvidado tu contraseña?
+          </a>
+
           {error && (
             <div style={styles.error}>
               {error}
@@ -225,5 +229,12 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 700,
     textAlign: "center",
     textDecoration: "none",
+  },
+    forgotLink: {
+    color: "#c4b5fd",
+    fontSize: "13px",
+    textAlign: "right",
+    textDecoration: "none",
+    marginTop: "2px",
   },
 };
