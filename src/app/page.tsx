@@ -113,6 +113,13 @@ useEffect(() => {
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
+    // IMPORTACIÓN DE PLAYLISTS DE SPOTIFY
+  const [spotifyConnected, setSpotifyConnected] = useState(false);
+  const [spotifyDisplayName, setSpotifyDisplayName] = useState("");
+  const [spotifyPlaylistUrl, setSpotifyPlaylistUrl] = useState("");
+  const [spotifyImporting, setSpotifyImporting] = useState(false);
+  const [spotifyMessage, setSpotifyMessage] = useState("");
+  const [spotifyError, setSpotifyError] = useState("");
   const [offlinePlaylists, setOfflinePlaylists] = useState<OfflinePlaylist[]>([]);
 const [showDownloads, setShowDownloads] = useState(false);
   const [trackToAdd, setTrackToAdd] = useState<Track | null>(null);
@@ -434,6 +441,109 @@ async function removeOfflinePlaylist(playlist: OfflinePlaylist) {
 
     return text.includes(search.toLowerCase().trim());
   });
+
+    // COMPROBAR CONEXIÓN CON SPOTIFY
+  useEffect(() => {
+    let cancelled = false;
+
+    async function checkSpotifyStatus() {
+      try {
+        const response = await fetch("/api/spotify/status", {
+          method: "GET",
+          credentials: "include",
+        });
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+
+        if (!cancelled) {
+          setSpotifyConnected(Boolean(data.connected));
+          setSpotifyDisplayName(data.display_name || "");
+        }
+      } catch {
+        // No interrumpir la carga normal de OttoMusic.
+      }
+    }
+
+    const params = new URLSearchParams(window.location.search);
+
+    if (params.get("spotify") === "connected") {
+      setSpotifyMessage("Spotify se ha conectado correctamente.");
+    }
+
+    if (params.get("spotify_error")) {
+      setSpotifyError(
+        "No se ha podido conectar Spotify. Inténtalo de nuevo."
+      );
+    }
+
+    if (params.has("spotify") || params.has("spotify_error")) {
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+
+    checkSpotifyStatus();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+    // CONECTAR CUENTA DE SPOTIFY
+  function connectSpotify() {
+    window.location.href = "/api/spotify/connect";
+  }
+
+  // IMPORTAR PLAYLIST DE SPOTIFY
+  async function importSpotifyPlaylist() {
+    const playlistUrl = spotifyPlaylistUrl.trim();
+
+    if (!playlistUrl) {
+      setSpotifyError("Introduce el enlace de una playlist de Spotify.");
+      return;
+    }
+
+    setSpotifyImporting(true);
+    setSpotifyError("");
+    setSpotifyMessage("");
+
+    try {
+      const response = await fetch("/api/spotify/import", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          playlist_url: playlistUrl,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "No se ha podido importar la playlist.");
+      }
+
+      setSpotifyMessage(
+        `Playlist "${data.playlist.name}" importada correctamente. ` +
+        `${data.imported} canciones añadidas; ${data.missing} no encontradas.`
+      );
+
+      setSpotifyPlaylistUrl("");
+
+      // Actualizar la biblioteca para mostrar la nueva playlist.
+      window.location.reload();
+    } catch (error) {
+      setSpotifyError(
+        error instanceof Error
+          ? error.message
+          : "Error al importar la playlist."
+      );
+    } finally {
+      setSpotifyImporting(false);
+    }
+  }
 
   // Cargar biblioteca musical
   useEffect(() => {
@@ -1909,6 +2019,83 @@ function finishPreview() {
         </div>
       );
     })
+)}
+
+{/* IMPORTAR PLAYLISTS DE SPOTIFY */}
+{!showQueue && !showDownloads && !selectedPlaylist && (
+  <div
+    style={{
+      background: "#15151d",
+      border: "1px solid #30303d",
+      borderRadius: "12px",
+      padding: "16px",
+      marginBottom: "18px",
+    }}
+  >
+    <h3 style={{ margin: "0 0 12px 0" }}>
+      Importar desde Spotify
+    </h3>
+
+    {spotifyConnected ? (
+      <>
+        <p style={{ margin: "0 0 12px 0", color: "#a1a1aa" }}>
+          <span style={{ color: "#22c55e" }}>● Conectado</span>
+          {" — "}
+          {spotifyDisplayName || "Cuenta de Spotify"}
+        </p>
+
+        <input
+          type="url"
+          value={spotifyPlaylistUrl}
+          onChange={(event) => setSpotifyPlaylistUrl(event.target.value)}
+          placeholder="Pega el enlace de una playlist de Spotify"
+          style={{
+            width: "100%",
+            padding: "12px",
+            borderRadius: "8px",
+            border: "1px solid #3f3f46",
+            background: "#09090d",
+            color: "white",
+            marginBottom: "10px",
+            boxSizing: "border-box",
+          }}
+        />
+
+        <button
+          className="control-button"
+          onClick={importSpotifyPlaylist}
+          disabled={spotifyImporting}
+        >
+          {spotifyImporting ? "Importando..." : "Importar playlist"}
+        </button>
+      </>
+    ) : (
+      <>
+        <p style={{ color: "#a1a1aa", margin: "0 0 12px 0" }}>
+          Conecta tu cuenta para importar tus playlists públicas y privadas.
+        </p>
+
+        <button
+          className="control-button"
+          onClick={connectSpotify}
+        >
+          Conectar con Spotify
+        </button>
+      </>
+    )}
+
+    {spotifyMessage && (
+      <p style={{ color: "#22c55e", marginTop: "12px" }}>
+        {spotifyMessage}
+      </p>
+    )}
+
+    {spotifyError && (
+      <p style={{ color: "#ef4444", marginTop: "12px" }}>
+        {spotifyError}
+      </p>
+    )}
+  </div>
 )}
 
 {!loading && !error && !showQueue && !showDownloads && !selectedPlaylist && (
